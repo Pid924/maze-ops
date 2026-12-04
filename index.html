@@ -244,9 +244,9 @@ const MDEF={
  hostage:{n:'ช่วยตัวประกัน',en:'Rescue',d:'ปลดเชือกตัวประกัน 2 คนในห้องที่ถูกยึด แล้วพาเดินกลับจุดอพยพ',tag:'คุ้มกัน',ic:'<circle cx="12" cy="7" r="3"/><path d="M6 21v-4a6 6 0 0112 0v4M4 4l3 3M20 4l-3 3"/>'},
  intel:{n:'ขโมยข้อมูล',en:'Data Heist',d:'แฮ็กเทอร์มินัล 3 เครื่อง สัญญาณเตือนจะดังและกองหนุนจะมา จากนั้นหนีไปจุดอพยพก่อนล็อกดาวน์',tag:'แทรกซึม',ic:'<rect x="4" y="4" width="16" height="12" rx="1"/><path d="M8 20h8M12 16v4M8 9l2 2-2 2M12 13h4"/>'},
  plant:{n:'วางระเบิด',en:'Demolition',d:'คุณคือฝ่ายบุก ถือระเบิดไปวางที่จุด A แล้วป้องกันไว้ 40 วินาที อย่าให้ศัตรูเข้ามากู้ได้',tag:'แนว CS',ic:'<path d="M12 3v10M8 9l4 4 4-4"/><rect x="5" y="16" width="14" height="5" rx="1"/>'},
- hold:{n:'ยึดเสาสัญญาณ',en:'Uplink Hold',d:'ยืนในวงรอบเสาสัญญาณจนยึดครบ 100% ศัตรูจะบุกเป็นระลอก ถ้ามีศัตรูในวงจะยึดไม่ขึ้น',tag:'ป้องกันจุด',ic:'<path d="M12 22V9M8 22l4-13 4 13M9 17h6"/><path d="M7 5a7 7 0 0110 0M9.5 7.5a3.5 3.5 0 015 0"/>'}
+ vip:{n:'คุ้มกัน VIP',en:'Escort',d:'พา VIP (HP 200) เดินจากฐานไปถึงจุดหมาย ศัตรูยิง VIP ได้ เข้าใกล้แล้วกด E ค้างเพื่อถ่ายเลือดตัวเองให้ VIP ด่านนี้มีชุดปฐมพยาบาลเยอะเป็นพิเศษ',tag:'คุ้มกัน',ic:'<circle cx="12" cy="6" r="3"/><path d="M7 21v-5a5 5 0 0110 0v5M12 11v4M10 13h4"/><path d="M3 12h2M19 12h2"/>'}
 };
-const CAMPAIGN=['elim','defuse','hostage','intel','plant','hold'];
+const CAMPAIGN=['elim','defuse','hostage','intel','plant','vip'];
 const THEMES=[
  {wall:0xffffff,floor:0xffffff,fog:0x07090c,lamp:0xffd9a0,hemi:0x8899aa},
  {wall:0xe2b9a0,floor:0xe8d0c0,fog:0x0c0806,lamp:0xff9a5a,hemi:0xaa8877},
@@ -466,7 +466,7 @@ function humanoid(cloth,vis,sc,civ){
  if(!civ){const hm=new THREE.Mesh(GEO.helm,civ?cm:MAT.dark);hm.position.y=1.66;g.add(hm);const vz=new THREE.Mesh(GEO.visor,new THREE.MeshBasicMaterial({color:vis}));vz.position.set(0,1.64,.2);g.add(vz);g.userData.visor=vz}
  const legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.15,.72,0);const l=new THREE.Mesh(GEO.leg,civ?new THREE.MeshLambertMaterial({color:0x3b3d40}):MAT.dark);l.position.y=-.36;p.add(l);g.add(p);return p});
  const arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.4,1.34,0);const a=new THREE.Mesh(GEO.arm,cm);a.position.y=-.24;p.add(a);g.add(p);p.rotation.x=civ?0:-1.25;return p});
- if(!civ){const gun=new THREE.Mesh(GEO.gun,MAT.metal);gun.position.set(.12,1.18,.5);g.add(gun)}else{const hair=new THREE.Mesh(GEO.helm,new THREE.MeshLambertMaterial({color:0x5a5047}));hair.position.y=1.68;hair.scale.setScalar(.9);g.add(hair);const hood=new THREE.Mesh(GEO.head,cm);hood.scale.set(1.3,.7,.8);hood.position.set(0,1.42,-.14);g.add(hood)}
+ if(!civ){const gun=new THREE.Mesh(GEO.gun,MAT.metal);gun.position.set(.12,1.18,.5);g.add(gun)}else{const hair=new THREE.Mesh(GEO.helm,new THREE.MeshLambertMaterial({color:0x5a5047}));hair.position.y=1.68;hair.scale.setScalar(.9);g.add(hair);const hood=new THREE.Mesh(GEO.head,cm);hood.scale.set(1.3,.7,.8);hood.position.set(0,1.42,-.14);g.add(hood);g.userData.hood=hood}
  g.scale.setScalar(sc);g.userData.legs=legs;g.userData.arms=arms;g.userData.cm=cm;
  return g;
 }
@@ -675,6 +675,22 @@ function updNades(dt){
    const pd=Math.hypot(P.x-n.x,P.z-n.z);if(pd<6.5&&los(n.x,n.z,P.x,P.z))hurt(75*(1-pd/6.5),{x:n.x,z:n.z});alertNear(n.x,n.z,30)}
  }
 }
+function vipMesh(){
+ const g=humanoid(0x1b1d22,0,1,true);
+ g.remove(g.userData.hood);
+ const sh=new THREE.Mesh(GEO.box,new THREE.MeshLambertMaterial({color:0xeeeeea}));sh.scale.set(.18,.3,.02);sh.position.set(0,1.18,.175);g.add(sh);
+ const tie=new THREE.Mesh(GEO.box,new THREE.MeshLambertMaterial({color:0xb3202a}));tie.scale.set(.06,.26,.025);tie.position.set(0,1.16,.19);g.add(tie);
+ const gl=new THREE.Mesh(GEO.box,new THREE.MeshLambertMaterial({color:0x0a0a0a}));gl.scale.set(.3,.06,.04);gl.position.set(0,1.65,.2);g.add(gl);
+ const bc=new THREE.Mesh(GEO.box,new THREE.MeshLambertMaterial({color:0x3a2a1e}));bc.scale.set(.1,.3,.4);bc.position.set(.45,.75,.05);g.add(bc);
+ return g;
+}
+function enemyShootV(e,d,dV){
+ if(e.cool>0||e.react>0)return;const V=G.vip;
+ e.cool=d.rate*(.9+RAND()*.6);if(d.burst){e.shots++;if(e.shots>=d.burst){e.shots=0;e.cool=1.7}}
+ const hit=RAND()<clamp(d.acc*D.acc*(1.2-dV/30),.08,.85)*.8;const f=[Math.sin(e.ang),Math.cos(e.ang)],s=d.sc;
+ tracer(new THREE.Vector3(e.x+f[0]*1.1*s,1.17*s,e.z+f[1]*1.1*s),new THREE.Vector3(V.x+(hit?0:(RAND()-.5)*2),hit?1.2:.5+RAND(),V.z+(hit?0:(RAND()-.5)*2)),0xff6a5a);sNoise(1600,.18,.35*distVol(e.x,e.z));
+ if(hit){V.hp-=d.dmg*D.dmg;V.flash=.1;if(V.hp<=0&&G.state==='play'){V.hp=0;V.g.rotation.x=-Math.PI/2;lose('VIP ถูกสังหาร')}}
+}
 function dropGun(){const pool=['smg','shotgun','nade','nade'];if(G.lvl>=1)pool.push('rifle','lmg');if(G.lvl>=2)pool.push('sniper');return pool[Math.floor(RAND()*pool.length)]}
 function respawn(){const c=G.open.filter(i=>G.pFlow[i]>=12&&!los(cx(i),cz(i),P.x,P.z));if(!c.length)return;const i=c[Math.floor(RAND()*c.length)];const gl=G.ex.goal&&(G.mid==='hold'||G.ex.phase==='armed')?G.ex.goal:null;spawnEnemy(rndType(),i,gl?{goal:gl}:{})}
 function damageEnemy(e,dmg,hd){
@@ -718,12 +734,16 @@ function updEnemies(dt){
   if(e.dead){e.deadT+=dt;e.g.rotation.x=Math.max(-Math.PI/2,-e.deadT*5);e.g.position.y=e.deadT>5?-(e.deadT-5):0;if(e.deadT>6.5){world.remove(e.g);G.en.splice(i,1)}continue}
   e.cool-=dt;e.losT-=dt;e.flash-=dt;if(e.react>0&&e.los)e.react-=dt;
   const dx=P.x-e.x,dz=P.z-e.z,dist=Math.hypot(dx,dz);
-  if(e.losT<=0){e.losT=.15+RAND()*.1;e.los=dist<40&&los(e.x,e.z,P.x,P.z)&&!crateLOS(e.x,1.55*ETYPE[e.type].sc,e.z,P.x,P.y+P.eye-.05,P.z);if(e.los){e.seen=G.t;if(dist<20)alertE(e)}}
+  if(e.losT<=0){e.losT=.15+RAND()*.1;e.los=dist<40&&los(e.x,e.z,P.x,P.z)&&!crateLOS(e.x,1.55*ETYPE[e.type].sc,e.z,P.x,P.y+P.eye-.05,P.z);if(e.los){e.seen=G.t;if(dist<20)alertE(e)}if(G.vip&&G.vip.hp>0){const V=G.vip;e.dV=Math.hypot(V.x-e.x,V.z-e.z);e.losV=e.dV<30&&los(e.x,e.z,V.x,V.z);if(e.losV&&e.dV<16)alertE(e)}else e.losV=false}
   let moved=0,spd=d.spd;e.face=null;
   const gl=e.goal,gd=gl?Math.hypot(gl.x-e.x,gl.z-e.z):99;
   if(gl&&gl.prio&&(gd<9||!(e.los&&dist<10))&&!(d.melee&&e.los&&dist<5)){
    if(gd>(gl.r||1.6)){const n=stepTo(gl.flow,e.x,e.z)||gl;moved=goTo(e,n.x,n.z,spd,dt);e.onGoal=0}else{e.onGoal+=dt}
    if(e.los&&dist<d.range&&!d.melee){e.face=Math.atan2(dx,dz);enemyShoot(e,d,dist)}
+  }else if(e.alert&&e.losV&&(!e.los||e.dV<dist*.8)&&e.dV<d.range+4){
+   const V=G.vip,vx=V.x-e.x,vz=V.z-e.z;e.face=Math.atan2(vx,vz);
+   if(d.melee){if(e.dV>1.1){const n=e.dV<4?V:(stepTo(G.vFlow,e.x,e.z)||V);moved=goTo(e,n.x,n.z,spd,dt)}if(e.dV<d.range&&e.cool<=0&&e.react<=0){e.cool=d.rate;V.hp-=d.dmg*D.dmg;V.flash=.1;if(V.hp<=0&&G.state==='play'){V.hp=0;lose('VIP ถูกสังหาร')}}}
+   else{if(e.dV>d.keep){const n=stepTo(G.vFlow,e.x,e.z)||V;moved=goTo(e,n.x,n.z,spd*.85,dt)}e.face=Math.atan2(vx,vz);enemyShootV(e,d,e.dV)}
   }else if(e.alert&&e.los&&dist<d.range+(d.melee?3:6)){
    e.face=Math.atan2(dx,dz);
    if(d.melee){if(dist>1.2){const n=dist<4?{x:P.x,z:P.z}:(stepTo(G.pFlow,e.x,e.z)||{x:P.x,z:P.z});moved=goTo(e,n.x,n.z,spd,dt)}if(dist<d.range&&e.cool<=0&&e.react<=0){e.cool=d.rate;hurt(d.dmg*D.dmg,e);sNoise(900,.1,.3)}}
@@ -765,7 +785,7 @@ function placePickups(R){
  if(G.lvl>=1&&!want.length){const i=spot();addPickup(WORDER[1+Math.floor(R()*5)],cx(i),cz(i))}
  {const i=spot();addPickup('nade',cx(i),cz(i))}
  for(let k=0;k<3;k++){const i=spot();addPickup('ammo',cx(i),cz(i))}
- for(let k=0;k<2;k++){const i=spot();addPickup('med',cx(i),cz(i))}
+ for(let k=0;k<(G.mid==='vip'?8:2);k++){const i=G.mid==='vip'&&k>=2?pickTile(4,999):spot();addPickup('med',cx(i),cz(i))}
  {const i=spot();addPickup('armor',cx(i),cz(i))}
 }
 function updPickups(dt){
@@ -844,17 +864,22 @@ const MIS={
   hud(){const x=G.ex,n=x.t.filter(t=>t.done).length;return x.phase==='hack'?{o:`แฮ็กเทอร์มินัล ${n}/3`,bar:n/3}:{o:'หนีไปจุดอพยพ (วงสีเขียวจุดเริ่ม)',t:x.time,bar:1,warn:x.time<15}},
   marks(){const x=G.ex;return x.phase==='hack'?x.t.filter(t=>!t.done).map(t=>({x:t.x,z:t.z,y:1.6,l:'เทอร์มินัล',c:'#39d4c5'})):[{x:G.sx,z:G.sz,y:1,l:'จุดอพยพ',c:'#59e07a'}]}
  },
- hold:{
-  setup(){const rs=G.rooms.slice().sort((a,b)=>Math.abs(a.d-G.maxD*.5)-Math.abs(b.d-G.maxD*.5));const z=rs[0];G.ex.z=z;G.ex.mast=mastMesh(z.x+1.2,z.z+1.2);ring(z.x,z.z,5.2,0x39d4c5,false);G.ex.p=0;G.ex.wt=12;G.ex.wave=0;
-   G.ex.goal={x:z.x,z:z.z,r:3.5,prio:false,flow:bfs(z.i)};scatter(Math.max(3,baseN()-3))},
-  update(dt){const x=G.ex,z=x.z,pin=near(z,5.2),ein=G.en.some(e=>!e.dead&&Math.hypot(e.x-z.x,e.z-z.z)<5.2);
-   x.st=pin&&!ein?'cap':pin&&ein?'con':ein?'lose':'idle';
-   if(x.st==='cap')x.p+=dt/(40*D.time);if(x.st==='lose')x.p=Math.max(0,x.p-dt/90);
-   x.mast.userData.led.visible=Math.sin(G.t*6)>0;
-   x.wt-=dt;if(x.wt<=0){x.wave++;x.wt=Math.max(8,13-x.wave*.4);if(G.en.filter(e=>!e.dead).length<11)reinforce(Math.min(4,2+Math.floor(x.wave/2)),x.goal)}
-   if(x.p>=1)win('ยึดเสาสัญญาณสำเร็จ')},
-  hud(){const x=G.ex,pct=Math.floor(x.p*100);return{o:`ยึดเสาสัญญาณ ${pct}% · `+({cap:'กำลังยึด',con:'มีศัตรูในวง! ยึดไม่ขึ้น',lose:'ศัตรูกำลังยึดคืน',idle:'เข้าไปยืนในวงสีฟ้า'})[x.st||'idle'],bar:x.p,warn:x.st==='con'||x.st==='lose'}},
-  marks(){return near(G.ex.z,5.2)?[]:[{x:G.ex.z.x,z:G.ex.z.z,y:1,l:'เสาสัญญาณ',c:'#39d4c5'}]}
+ vip:{
+  setup(){const dst=G.rooms[0];G.ex.dst=dst;ring(dst.x,dst.z,4.2,0x59e07a);decal(dst.x,dst.z+2.4,'VIP','#59e07a');G.ex.dFlow=bfs(dst.i);
+   const g=vipMesh();const v={g,x:G.sx+1.2,z:G.sz+1.2,hp:200,flash:0,w:0,wait:false,ang:0};g.position.set(v.x,0,v.z);world.add(g);G.vip=v;G.ex.vTile=-1;
+   guards(dst,2);scatter(Math.max(4,baseN()-1))},
+  update(dt){const v=G.vip,x=G.ex;if(v.hp<=0)return;
+   const ti=tIdx(v.x,v.z);if(ti!==x.vTile){x.vTile=ti;G.vFlow=bfs(ti)}
+   v.flash-=dt;v.g.userData.cm.emissive.setHex(v.flash>0?0x993333:0x000000);
+   const pd=Math.hypot(P.x-v.x,P.z-v.z);v.wait=pd>13;
+   if(!v.wait&&!(G.useId==='heal'&&(keys.KeyE||touchUse))){const n=stepTo(x.dFlow,v.x,v.z)||x.dst;const dx=n.x-v.x,dz=n.z-v.z,l=Math.hypot(dx,dz)||1,st=Math.min(l,1.8*dt);moveCirc(v,dx/l*st,dz/l*st,.3);v.ang=Math.atan2(dx,dz);v.w+=st*3.2}
+   const L=v.g.userData.legs;L[0].rotation.x=Math.sin(v.w)*.5;L[1].rotation.x=-Math.sin(v.w)*.5;v.g.position.set(v.x,0,v.z);v.g.rotation.y=v.ang;
+   if(near(v,2.4)&&(keys.KeyE||touchUse)&&v.hp<200&&P.hp>10){const amt=Math.min(30*dt,P.hp-10,200-v.hp);P.hp-=amt;v.hp+=amt;v.hp=Math.min(200,v.hp);x.tick=(x.tick||0)+dt;if(x.tick>.25){x.tick=0;sTone(520,.05,.06,'sine',700)}}
+   if(G.useId==='heal')$('usebar').style.width=v.hp/2+'%';
+   if(Math.hypot(v.x-x.dst.x,v.z-x.dst.z)<3.2)win('VIP ถึงจุดหมายอย่างปลอดภัย')},
+  interact(){const v=G.vip;return v&&v.hp>0&&near(v,2.4)?{id:'heal',l:v.hp>=200?'VIP เลือดเต็มแล้ว':P.hp<=10?'เลือดคุณเหลือน้อยเกินไป หาชุดปฐมพยาบาลก่อน':`กด E ค้าง: ถ่ายเลือดให้ VIP (${Math.ceil(v.hp)}/200)`,dur:1e9,done(){}}:null},
+  hud(){const v=G.vip;return{o:`VIP ${Math.ceil(Math.max(0,v.hp))}/200 · `+(v.wait?'VIP หยุดรอ กลับไปหาเขา':near(v,2.4)?'กด E ค้างเพื่อถ่ายเลือด':'คุ้มกัน VIP ไปจุดหมาย'),bar:Math.max(0,v.hp)/200,barc:v.hp<60?'#ff3b4f':'#59e07a',warn:v.hp<60||v.wait}},
+  marks(){const v=G.vip,x=G.ex;return[{x:v.x,z:v.z,y:2.2,l:`VIP ${Math.ceil(Math.max(0,v.hp))}`,c:v.hp<60?'#ff3b4f':'#ffc531'},{x:x.dst.x,z:x.dst.z,y:1,l:'จุดหมาย',c:'#59e07a'}]}
  }
 };
 
@@ -902,7 +927,7 @@ function drawHud(){
 function startLevel(mid,lvl,seed){
  for(const k in keys)keys[k]=false;mouseDown=false;
  buildLevel(mid,lvl,seed,false);G.seed=seed;
- G.pFlow=bfs(tIdx(P.x,P.z));G.pTile=-1;G.nades=[];G.cap=G.en.length;G.respT=15;P.zoom=false;camera.fov=74;camera.updateProjectionMatrix();
+ G.pFlow=bfs(tIdx(P.x,P.z));G.pTile=-1;G.nades=[];G.cap=G.en.length;if(G.mid!=='vip')G.vip=null;G.respT=15;P.zoom=false;camera.fov=74;camera.updateProjectionMatrix();
  mode='play';$('menu').hidden=true;$('end').hidden=true;$('pause').hidden=true;$('hud').hidden=false;$('touch').hidden=!isTouch;
  banner(MDEF[mid].n,MDEF[mid].d);
  if(!isTouch)tryLock();
@@ -927,7 +952,7 @@ $('ebtns').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;
  else toMenu()});
 function playCamp(){startLevel(CAMPAIGN[camp.i],camp.i+camp.loop*6,(Math.random()*1e9)|0)}
 function toMenu(){mode='menu';try{document.exitPointerLock()}catch(e){}$('hud').hidden=true;$('touch').hidden=true;$('end').hidden=true;$('pause').hidden=true;$('menu').hidden=false;$('bcamp').textContent=camp.on&&(camp.i||camp.loop)?`เล่นแคมเปญต่อ · ด่าน ${camp.i+1+camp.loop*6}`:'เริ่มแคมเปญ 6 ด่าน';demo()}
-function demo(){buildLevel(['elim','hold','defuse'][Math.floor(Math.random()*3)],Math.floor(Math.random()*4),(Math.random()*1e9)|0,true);G.cam={i:G.startI,yaw:0,t:0};for(let k=0;k<6;k++){const i=G.open[Math.floor(Math.random()*G.open.length)];spawnEnemy(rndType(),i)}P={x:G.sx,z:G.sz,yaw:0,pitch:0}}
+function demo(){buildLevel(['elim','vip','defuse'][Math.floor(Math.random()*3)],Math.floor(Math.random()*4),(Math.random()*1e9)|0,true);G.cam={i:G.startI,yaw:0,t:0};for(let k=0;k<6;k++){const i=G.open[Math.floor(Math.random()*G.open.length)];spawnEnemy(rndType(),i)}P={x:G.sx,z:G.sz,yaw:0,pitch:0}}
 function pause(){if(mode!=='play')return;mode='paused';$('pause').hidden=false;$('ptxt').textContent=fallback||isTouch?'กดเล่นต่อเพื่อกลับเข้าสนาม':'คลิกเล่นต่อเพื่อล็อกเมาส์อีกครั้ง'}
 $('bres').onclick=()=>{audioInit();mode='play';$('pause').hidden=true;if(!isTouch&&!fallback)tryLock()};
 $('bpmenu').onclick=toMenu;
