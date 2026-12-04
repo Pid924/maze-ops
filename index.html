@@ -720,7 +720,7 @@ const MIS={
    for(const h of x.h){if(h.st!=='free')continue;const dd=Math.hypot(P.x-h.x,P.z-h.z);if(dd>2.3){const n=dd<4?{x:P.x,z:P.z}:(stepTo(G.pFlow,h.x,h.z)||P);const dx=n.x-h.x,dz=n.z-h.z,l=Math.hypot(dx,dz)||1;moveCirc(h,dx/l*Math.min(l,4.6*dt),dz/l*Math.min(l,4.6*dt),.3);h.g.rotation.y=Math.atan2(dx,dz);h.w=(h.w||0)+dt*9;h.g.userData.legs[0].rotation.x=Math.sin(h.w)*.6;h.g.userData.legs[1].rotation.x=-Math.sin(h.w)*.6}h.g.position.set(h.x,0,h.z);
     if(Math.hypot(h.x-G.sx,h.z-G.sz)<4.2){h.st='safe';world.remove(h.g);x.saved++;feed(`ตัวประกันปลอดภัย ${x.saved}/2`);sTone(880,.2,.2,'triangle',1320)}}
    if(x.saved>=2)win('ช่วยตัวประกันได้ครบ')},
-  interact(){const h=G.ex.h.find(h=>h.st==='bound'&&near(h,1.9));return h?{id:'h'+G.ex.h.indexOf(h),l:'กด E ค้าง: ปลดเชือกตัวประกัน',dur:2,done(){h.st='free';h.g.visible=true;world.remove(h.seat.body);h.seat.ropes.forEach(m=>h.seat.root.remove(m));h.seat.drop.visible=true;feed('ปลดตัวประกันแล้ว พาไปจุดอพยพ');sTone(700,.15,.2,'triangle',1000)}}:null},
+  interact(){const h=G.ex.h.find(h=>h.st==='bound'&&near(h,1.9));return h?{id:'h'+G.ex.h.indexOf(h),l:'กด E ค้าง: ปลดเชือกตัวประกัน',dur:2,done(){h.st='free';h.g.visible=true;h.seat.root.remove(h.seat.body);h.seat.ropes.forEach(m=>h.seat.root.remove(m));h.seat.drop.visible=true;feed('ปลดตัวประกันแล้ว พาไปจุดอพยพ');sTone(700,.15,.2,'triangle',1000)}}:null},
   hud(){const x=G.ex,f=x.h.filter(h=>h.st==='free').length;return{o:`ตัวประกันปลอดภัย ${x.saved}/2`+(f?` · กำลังตามคุณ ${f} คน`:' · หาห้องที่ถูกยึด'),t:x.time,bar:x.saved/2}},
   marks(){const x=G.ex,m=x.h.filter(h=>h.st==='bound').map(h=>({x:h.x,z:h.z,y:1.6,l:'ตัวประกัน',c:'#39d4c5'}));if(x.h.some(h=>h.st==='free'))m.push({x:G.sx,z:G.sz,y:1,l:'จุดอพยพ',c:'#59e07a'});return m}
  },
