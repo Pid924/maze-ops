@@ -414,7 +414,9 @@ let HQ=false,HQM=null;const HQ_ROT=Math.PI;
 function loadHQ(cb){
  if(HQM)return cb(true);
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return cb(false);
- try{new THREE.GLTFLoader().load('models/soldier.glb',g=>{const b=new THREE.Box3().setFromObject(g.scene);g.scene.userData.h=b.max.y-b.min.y;HQM=g;cb(true)},undefined,()=>cb(false))}catch(e){cb(false)}
+ const L=new THREE.GLTFLoader(),ok=g=>{const b=new THREE.Box3().setFromObject(g.scene);g.scene.userData.h=b.max.y-b.min.y;HQM=g;cb(true)};
+ const viaJson=()=>fetch('models/soldier.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);L.parse(u.buffer,'',ok,()=>cb(false))}).catch(()=>cb(false));
+ try{L.load('models/soldier.glb',ok,undefined,viaJson)}catch(e){viaJson()}
 }
 function soldierHQ(type){
  const d=ETYPE[type],root=THREE.SkeletonUtils.clone(HQM.scene),wrap=new THREE.Group(),mats=[];let visor=null;
