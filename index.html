@@ -191,6 +191,12 @@ kbd{font:600 13px "Chakra Petch",monospace;background:#1c232b;border:1px solid #
     </div>
     <span id="gfxst" class="gst"></span>
    </div>
+   <div class="row">
+    <span class="gst">ขนาดฉาก</span>
+    <div class="seg" id="msz" role="group" aria-label="ขนาดฉาก">
+     <button data-s="s" aria-pressed="false">เล็ก</button><button data-s="m" aria-pressed="true">กลาง</button><button data-s="l" aria-pressed="false">ใหญ่</button><button data-s="xl" aria-pressed="false">ใหญ่มาก</button>
+    </div>
+   </div>
    <h2>เลือกเล่นภารกิจเดี่ยว</h2>
    <div class="cards" id="cards"></div>
    <h2>การควบคุม</h2>
@@ -334,6 +340,8 @@ const distVol=(x,z)=>clamp(1-Math.hypot(x-P.x,z-P.z)/45,0,1);
 
 /* ---------------- maze ---------------- */
 let G=null,P=null,mode='menu',diff='normal',D=DIFF.normal,RAND=Math.random;
+const MSIZE={s:.65,m:1,l:1.5,xl:2.2};let msz='m';try{const v=localStorage.getItem('mazeops.msz');if(MSIZE[v])msz=v}catch(e){}
+const SF=()=>G&&G.demo?1:MSIZE[msz];
 const camp={on:false,i:0,loop:0};let carry=null,levelInv=null;
 function solid(tx,tz){return tx<0||tz<0||tx>=G.W||tz>=G.H||G.g[tz*G.W+tx]===1}
 const solidAt=(x,z)=>solid(Math.floor(x/T),Math.floor(z/T));
@@ -352,13 +360,13 @@ function stepTo(Dm,x,z){const W=G.W,tx=Math.floor(x/T),tz=Math.floor(z/T),d=Dm[t
 function wallDist(ox,oz,dx,dz,max){const l=Math.hypot(dx,dz);if(l<1e-6)return max;dx/=l;dz/=l;let tx=Math.floor(ox/T),tz=Math.floor(oz/T);const sx=dx>0?1:-1,sz=dz>0?1:-1,ddx=Math.abs(T/dx),ddz=Math.abs(T/dz);let nx=dx>0?((tx+1)*T-ox)/dx:dx<0?(tx*T-ox)/dx:Infinity,nz=dz>0?((tz+1)*T-oz)/dz:dz<0?(tz*T-oz)/dz:Infinity,d=0;while(d<max){if(nx<nz){d=nx;nx+=ddx;tx+=sx}else{d=nz;nz+=ddz;tz+=sz}if(solid(tx,tz))return d}return max}
 const los=(ax,az,bx,bz)=>{const d=Math.hypot(bx-ax,bz-az);return wallDist(ax,az,bx-ax,bz-az,d+.01)>=d};
 
-function genMaze(cw,ch,R){
+function genMaze(cw,ch,R,nR=5){
  const W=cw*2+1,H=ch*2+1,g=new Uint8Array(W*H).fill(1),vis=new Uint8Array(cw*ch),st=[[0,0]];vis[0]=1;g[W+1]=0;
  while(st.length){const[x,y]=st[st.length-1];const nb=DIRS.filter(([dx,dy])=>{const a=x+dx,b=y+dy;return a>=0&&b>=0&&a<cw&&b<ch&&!vis[b*cw+a]});if(!nb.length){st.pop();continue}const[dx,dy]=nb[Math.floor(R()*nb.length)],a=x+dx,b=y+dy;g[(y*2+1+dy)*W+x*2+1+dx]=0;g[(b*2+1)*W+a*2+1]=0;vis[b*cw+a]=1;st.push([a,b])}
  for(let i=0;i<cw*ch*.16;i++){const x=1+Math.floor(R()*(W-2)),y=1+Math.floor(R()*(H-2));if(g[y*W+x]===1&&((x%2===0&&y%2===1)||(x%2===1&&y%2===0)))g[y*W+x]=0}
  const rooms=[],clear=(a,b)=>{for(let y=b*2+1;y<=b*2+3;y++)for(let x=a*2+1;x<=a*2+3;x++)g[y*W+x]=0};
  clear(0,0);
- for(let k=0;k<200&&rooms.length<5;k++){const a=Math.floor(R()*(cw-1)),b=Math.floor(R()*(ch-1));if(a+b<4)continue;if(rooms.some(r=>Math.abs(r[0]-a)<3&&Math.abs(r[1]-b)<3))continue;rooms.push([a,b]);clear(a,b)}
+ for(let k=0;k<400&&rooms.length<nR;k++){const a=Math.floor(R()*(cw-1)),b=Math.floor(R()*(ch-1));if(a+b<4)continue;if(rooms.some(r=>Math.abs(r[0]-a)<3&&Math.abs(r[1]-b)<3))continue;rooms.push([a,b]);clear(a,b)}
  return{W,H,g,rooms:rooms.map(([a,b])=>(b*2+2)*W+a*2+2)};
 }
 
@@ -582,8 +590,8 @@ function disposeWorld(){if(!world)return;scene.remove(world);world.traverse(o=>{
 function buildLevel(mid,lvl,seed,demo){
  disposeWorld();
  const R=rng(seed);RAND=R;
- const size=mid==='hold'?8:Math.min(13,8+Math.floor(lvl*.8));
- const mz=genMaze(size,size,R);
+ const sf=demo?1:MSIZE[msz],size=Math.max(6,Math.round(Math.min(13,8+Math.floor(lvl*.8))*sf));
+ const mz=genMaze(size,size,R,Math.round(5*Math.max(1,sf)));
  G={mid,lvl,W:mz.W,H:mz.H,g:mz.g,t:0,state:'play',en:[],pk:[],ex:{},useP:0,useId:null,demo};
  G.theme=THEMES[lvl%THEMES.length];
  world=new THREE.Group();scene.add(world);
@@ -831,8 +839,8 @@ function placePickups(R){
  const wc=Math.min(want.length,G.lvl<1?1:2);for(let k=0;k<wc;k++){const i=spot();addPickup(want[k],cx(i),cz(i))}
  if(G.lvl>=1&&!want.length){const i=spot();addPickup(WORDER[1+Math.floor(R()*5)],cx(i),cz(i))}
  {const i=spot();addPickup('nade',cx(i),cz(i))}
- for(let k=0;k<3;k++){const i=spot();addPickup('ammo',cx(i),cz(i))}
- for(let k=0;k<(G.mid==='vip'?8:2);k++){const i=G.mid==='vip'&&k>=2?pickTile(4,999):spot();addPickup('med',cx(i),cz(i))}
+ for(let k=0;k<Math.round(3*SF());k++){const i=spot();addPickup('ammo',cx(i),cz(i))}
+ for(let k=0;k<Math.round((G.mid==='vip'?8:2)*Math.max(1,SF()));k++){const i=G.mid==='vip'&&k>=2?pickTile(4,999):spot();addPickup('med',cx(i),cz(i))}
  {const i=spot();addPickup('armor',cx(i),cz(i))}
 }
 function updPickups(dt){
@@ -857,11 +865,11 @@ const near=(o,r)=>Math.hypot(o.x-P.x,o.z-P.z)<r;
 function scatter(n,minD){for(let k=0;k<n;k++)spawnEnemy(rndType(),pickTile(minD||9,999))}
 function guards(room,n){const ts=roomTiles(room).sort(()=>RAND()-.5);for(let k=0;k<n;k++)spawnEnemy(k===0&&G.lvl>=2?'heavy':'grunt',ts[k%ts.length])}
 function reinforce(n,goal){for(let k=0;k<n;k++){const c=G.open.filter(i=>G.pFlow[i]>=12&&!los(cx(i),cz(i),P.x,P.z));const i=c.length?c[Math.floor(RAND()*c.length)]:pickTile(10,999);spawnEnemy(rndType(),i,{alert:true,goal})}}
-const baseN=()=>Math.round((5+G.lvl*1.2)*D.cnt);
+const baseN=()=>Math.round((5+G.lvl*1.2)*D.cnt*SF());
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const MIS={
  elim:{
-  setup(){const n=Math.min(20,baseN()+2);scatter(n);G.ex.total=n},
+  setup(){const n=Math.min(Math.min(30,Math.round(20*SF())),baseN()+2);scatter(n);G.ex.total=n},
   update(){if(G.en.filter(e=>!e.dead).length===0)win('ศัตรูถูกกำจัดหมดแล้ว')},
   hud(){const a=G.en.filter(e=>!e.dead).length;return{o:`กำจัดศัตรู · เหลือ ${a} จาก ${G.ex.total}`,bar:1-a/G.ex.total}},
   marks(){const a=G.en.filter(e=>!e.dead);return a.length<=3?a.map(e=>({x:e.x,z:e.z,y:2.1,l:'เป้าหมาย',c:'#ff3b4f'})):[]}
@@ -1009,6 +1017,8 @@ $('cards').innerHTML=Object.entries(MDEF).map(([k,m])=>`<button class="card" dat
 $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;audioInit();camp.on=false;carry=null;D=DIFF[diff];startLevel(c.dataset.m,1,(Math.random()*1e9)|0)});
 $('bcamp').onclick=()=>{audioInit();if(!(camp.on&&(camp.i||camp.loop))){camp.i=0;camp.loop=0;carry=null}camp.on=true;D={...DIFF[diff]};playCamp()};
 $('gfx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const on=b.dataset.g==='1';const set=v=>{HQ=v;[...$('gfx').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.g==='1')===v))};if(!on){set(false);$('gfxst').textContent='';demo();return}$('gfxst').textContent='กำลังโหลดโมเดล 3D…';loadHQ(ok=>{set(ok);$('gfxst').textContent=ok?'ศัตรูแบบโมเดลสมจริง (ช้ากว่าบนมือถือ)':'โหลดโมเดลไม่ได้ ใช้กราฟิกมาตรฐานแทน';if(ok&&mode==='menu')demo()})});
+$('msz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;msz=b.dataset.s;try{localStorage.setItem('mazeops.msz',msz)}catch(_){}[...$('msz').children].forEach(x=>x.setAttribute('aria-pressed',x===b))});
+[...$('msz').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===msz));
 $('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;diff=b.dataset.d;D=DIFF[diff];[...$('diff').children].forEach(x=>x.setAttribute('aria-pressed',x===b))});
 
 /* ---------------- input ---------------- */
