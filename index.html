@@ -371,9 +371,9 @@ const crossTex=tex((x,s)=>{x.fillStyle='#eef0f2';x.fillRect(0,0,s,s);x.fillStyle
 /* ---------------- shared geometry ---------------- */
 const GEO={
  wall:new THREE.BoxGeometry(T,WH,T),
- torso:new THREE.BoxGeometry(.6,.68,.34),vest:new THREE.BoxGeometry(.66,.46,.42),
- head:new THREE.SphereGeometry(.22,14,10),helm:new THREE.SphereGeometry(.25,14,8,0,Math.PI*2,0,Math.PI*.55),
- visor:new THREE.BoxGeometry(.32,.08,.06),leg:new THREE.BoxGeometry(.2,.72,.22),arm:new THREE.BoxGeometry(.15,.52,.17),
+ torso:rbox(.6,.68,.34,.45,5),vest:rbox(.66,.46,.42,.4,5),
+ head:new THREE.SphereGeometry(.22,22,16),helm:new THREE.SphereGeometry(.25,14,8,0,Math.PI*2,0,Math.PI*.55),
+ visor:new THREE.BoxGeometry(.32,.08,.06),leg:rbox(.2,.72,.22,.48,5),arm:rbox(.15,.52,.17,.48,5),
  gun:new THREE.BoxGeometry(.09,.12,.62),spark:new THREE.BoxGeometry(.05,.05,.05),box:new THREE.BoxGeometry(1,1,1),
  ball:new THREE.SphereGeometry(1,20,14)
 };
@@ -428,7 +428,11 @@ function genMaze(cw,ch,R,nR=5){
 
 /* detailed soldier: parts baked into few vertex-coloured meshes per type */
 const _m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_c=new THREE.Color();
-const PG={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,10),sph:new THREE.SphereGeometry(.5,12,9),cap:new THREE.SphereGeometry(.5,14,7,0,Math.PI*2,0,Math.PI*.55)};
+/* rounded box with smooth normals: soft, organic shapes instead of hard blocks */
+function rbox(w,h,d,rf,seg){const g=new THREE.BoxGeometry(w,h,d,seg,seg,seg),p=g.attributes.position,n=g.attributes.normal,hx=w/2,hy=h/2,hz=d/2,rr=Math.min(hx,hy,hz)*rf*2,v=new THREE.Vector3(),c=new THREE.Vector3();
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);c.set(THREE.MathUtils.clamp(v.x,-hx+rr,hx-rr),THREE.MathUtils.clamp(v.y,-hy+rr,hy-rr),THREE.MathUtils.clamp(v.z,-hz+rr,hz-rr));v.sub(c);if(v.lengthSq()<1e-12)v.fromBufferAttribute(n,i);v.normalize();n.setXYZ(i,v.x,v.y,v.z);p.setXYZ(i,c.x+v.x*rr,c.y+v.y*rr,c.z+v.z*rr)}
+ return g}
+const PG={box:rbox(1,1,1,.24,4),cyl:new THREE.CylinderGeometry(.5,.5,1,18),sph:new THREE.SphereGeometry(.5,22,16),cap:new THREE.SphereGeometry(.5,24,12,0,Math.PI*2,0,Math.PI*.55)};
 function bake(list){
  const ps=[],ns=[],cs=[];
  for(const[k,pos,scl,rot,col]of list){const g=PG[k].toNonIndexed();_e.set(rot[0],rot[1],rot[2]);_m4.compose(new THREE.Vector3(...pos),_q.setFromEuler(_e),new THREE.Vector3(...scl));g.applyMatrix4(_m4);
