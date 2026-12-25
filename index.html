@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Maze Ops</title>
-<meta name="claude:search" content="A first-person 3D maze shooter played in the browser. You explore a random concrete maze with a flashlight, pick up weapons and complete tactical missions such as defusing a bomb, rescuing hostages, stealing intel and escorting a VIP while fighting soldiers. Dark industrial look with hazard stripes, glowing ceiling lamps and Thai-language interface.">
+<meta name="claude:search" content="A first-person 3D maze shooter played in the browser. You explore a random concrete maze with a flashlight, pick up weapons and complete tactical missions such as defusing a bomb, rescuing hostages, stealing intel and escorting a VIP while fighting soldiers. Dark industrial look with hazard stripes, glowing ceiling lamps and an interface in Thai, English, German and Dutch.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
@@ -107,6 +107,23 @@ kbd{font:600 13px "Chakra Petch",monospace;background:#1c232b;border:1px solid #
 .wp{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 1px 3px #000}
 .wp:before{content:"";display:block;width:14px;height:14px;margin:0 auto 2px;transform:rotate(45deg);border:2px solid currentColor;background:color-mix(in srgb,currentColor 25%,transparent)}
 #hint{position:absolute;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:14px;text-align:center;max-width:90vw}
+/* language flags and debug panel */
+.flags{display:flex;gap:8px;margin:0 0 8px auto}
+.flags button{padding:0;border:2px solid transparent;background:none;border-radius:6px;width:52px;height:46px;display:grid;place-items:center;opacity:.6}
+.flags button:hover{opacity:1}
+.flags button[aria-pressed=true]{opacity:1;border-color:var(--hz)}
+.flags svg{display:block;width:40px;height:27px;border-radius:3px}
+.box .flags{margin:18px 0 0;justify-content:center}
+.dbg{margin-top:18px;background:#0e1318;border:1px solid var(--yl);border-radius:8px;padding:14px;text-align:left;font-size:14px}
+.dbg h4{margin:0 0 10px;font-size:16px;color:var(--yl);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dbg .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.dbg .g>span{flex:1 0 100%;color:var(--dim);font-size:13px}
+.dbg button,.dbg select,.dbg input{font:inherit;color:var(--ink);background:#1c232b;border:1px solid #2f3a45;border-radius:5px;padding:7px 10px;min-height:38px}
+.dbg input{width:74px}.dbg input.sd{width:130px}
+.dbg button:hover{border-color:var(--ink)}
+.dbg button[aria-pressed=true]{background:var(--yl);border-color:var(--yl);color:#140a02;font-weight:700}
+.dbg button:disabled{opacity:.4;cursor:default}
+#dbgHud{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));top:calc(124px + env(safe-area-inset-top,0px));font:600 12px/1.5 "Chakra Petch",monospace;color:var(--yl);background:rgba(8,11,15,.7);border-radius:4px;padding:4px 8px;white-space:pre-line;font-variant-numeric:tabular-nums}
 /* overlays */
 .ovl{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,8,11,.78);padding:16px;overflow-y:auto}
 .box{background:#0e1318;border:1px solid var(--line);border-radius:10px;padding:24px;width:min(460px,100%);text-align:center}
@@ -163,6 +180,7 @@ kbd{font:600 13px "Chakra Petch",monospace;background:#1c232b;border:1px solid #
   <div id="feed"></div>
   <div id="banner"><b id="btitle"></b><span id="bsub"></span></div>
   <div id="hint" hidden></div>
+  <div id="dbgHud" hidden></div>
  </div>
  <div id="touch" hidden>
   <div id="lookpad"></div>
@@ -180,7 +198,7 @@ kbd{font:600 13px "Chakra Petch",monospace;background:#1c232b;border:1px solid #
 
  <div id="menu">
   <div class="mwrap">
-   <div class="brand"><h1><span>MAZE</span> OPS</h1><p>ปฏิบัติการเขาวงกต</p></div>
+   <div class="brand"><h1><span>MAZE</span> OPS</h1><p>ปฏิบัติการเขาวงกต</p><div class="flags" role="group" aria-label="ภาษา"></div></div>
    <p class="lead">หน่วยรบเดี่ยวบุกเขาวงกตคอนกรีต มีปืนพกติดตัว เก็บอาวุธเพิ่มตามทางตัน แล้วทำภารกิจให้สำเร็จก่อนศัตรูจะล้อมคุณ</p>
    <div class="row">
     <button class="btn" id="bcamp">เริ่มแคมเปญ 6 ด่าน</button>
@@ -201,6 +219,7 @@ kbd{font:600 13px "Chakra Petch",monospace;background:#1c232b;border:1px solid #
      <button data-s="s" aria-pressed="false">เล็ก</button><button data-s="m" aria-pressed="true">กลาง</button><button data-s="l" aria-pressed="false">ใหญ่</button><button data-s="xl" aria-pressed="false">ใหญ่มาก</button>
     </div>
    </div>
+   <div id="dbgMenu"></div>
    <h2>เลือกเล่นภารกิจเดี่ยว</h2>
    <div class="cards" id="cards"></div>
    <h2>การควบคุม</h2>
@@ -221,7 +240,7 @@ kbd{font:600 13px "Chakra Petch",monospace;background:#1c232b;border:1px solid #
   </div>
  </div>
 
- <div class="ovl" id="pause" hidden><div class="box"><h3>พักเกม</h3><p id="ptxt">คลิกเล่นต่อเพื่อกลับเข้าสนาม</p><div class="row"><button class="btn" id="bres">เล่นต่อ</button><button class="btn ghost" id="bpmenu">กลับเมนู</button></div></div></div>
+ <div class="ovl" id="pause" hidden><div class="box"><h3>พักเกม</h3><p id="ptxt">คลิกเล่นต่อเพื่อกลับเข้าสนาม</p><div class="row"><button class="btn" id="bres">เล่นต่อ</button><button class="btn ghost" id="bpmenu">กลับเมนู</button></div><div class="flags" role="group" aria-label="ภาษา"></div><div id="dbgPause"></div></div></div>
  <div class="ovl" id="end" hidden><div class="box"><h3 id="etitle"></h3><p id="esub"></p><div class="stats" id="estats"></div><div class="row" id="ebtns"></div></div></div>
 </div>
 
@@ -244,6 +263,76 @@ const T=4,WH=3.4,EYE=1.62,PR=0.4;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rng=seed=>{let s=(seed>>>0)%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647};
 const isTouch=matchMedia('(pointer:coarse)').matches;
+
+/* ---------------- languages ----------------
+   Thai is the source text. Each row: Thai, English, German, Dutch; {0} {1} are filled in by tr`…${value}…` */
+const TXT=[
+['ภาษา','Language','Sprache','Taal'],
+['ภารกิจ','Mission','Mission','Missie'],['ชีวิต','Health','Leben','Leven'],['เกราะ','Armor','Weste','Vest'],
+['ยิง','Fire','Feuer','Vuur'],['E ใช้','E Use','E Aktion','E Actie'],['รีโหลด','Reload','Laden','Herlaad'],['สลับ','Swap','Wechsel','Wissel'],['กระโดด','Jump','Sprung','Spring'],['ซูม','Zoom','Zoom','Zoom'],['ก้ม','Crouch','Ducken','Buk'],
+['ปฏิบัติการเขาวงกต','Operation Labyrinth','Operation Labyrinth','Operatie Doolhof'],
+['หน่วยรบเดี่ยวบุกเขาวงกตคอนกรีต มีปืนพกติดตัว เก็บอาวุธเพิ่มตามทางตัน แล้วทำภารกิจให้สำเร็จก่อนศัตรูจะล้อมคุณ','You go into a concrete maze alone with a pistol. Pick up better weapons in the dead ends and finish the mission before the enemy surrounds you.','Du gehst allein und nur mit einer Pistole in ein Betonlabyrinth. Sammle in den Sackgassen bessere Waffen und erfülle die Mission, bevor dich der Feind umzingelt.','Je gaat alleen een betonnen doolhof in, met alleen een pistool. Pak betere wapens in de doodlopende gangen en voltooi de missie voordat de vijand je omsingelt.'],
+['เริ่มแคมเปญ 6 ด่าน','Start 6-level campaign','Kampagne starten (6 Level)','Start campagne (6 levels)'],['เล่นแคมเปญต่อ · ด่าน {0}','Continue campaign · level {0}','Kampagne fortsetzen · Level {0}','Campagne hervatten · level {0}'],
+['ระดับความยาก','Difficulty','Schwierigkeit','Moeilijkheid'],['ง่าย','Easy','Leicht','Makkelijk'],['ปกติ','Normal','Normal','Normaal'],['ยาก','Hard','Schwer','Moeilijk'],
+['กราฟิกศัตรู','Model detail','Modelldetails','Modeldetail'],['โมเดลละเอียด','Detailed models','Detaillierte Modelle','Gedetailleerde modellen'],['แบบเบา','Light','Einfach','Eenvoudig'],
+['คุณภาพภาพ','Picture quality','Bildqualität','Beeldkwaliteit'],['ภาพสวย','Best looking','Schön','Mooi'],['ลื่นไหล','Smooth','Flüssig','Vloeiend'],
+['ขนาดฉาก','Map size','Kartengröße','Kaartgrootte'],['เล็ก','Small','Klein','Klein'],['กลาง','Medium','Mittel','Middel'],['ใหญ่','Large','Groß','Groot'],['ใหญ่มาก','Huge','Riesig','Enorm'],
+['เลือกเล่นภารกิจเดี่ยว','Single missions','Einzelmissionen','Losse missies'],['การควบคุม','Controls','Steuerung','Besturing'],
+['เดิน','Move','Gehen','Lopen'],['วิ่ง','Sprint','Rennen','Rennen'],['เมาส์','Mouse','Maus','Muis'],['เล็ง ·','Aim ·','Zielen ·','Richten ·'],['คลิกซ้าย','Left click','Linksklick','Linkermuisknop'],
+['กดค้าง กู้/วางระเบิด/ช่วย/แฮ็ก','Hold to defuse, plant, rescue or hack','Halten: entschärfen, legen, befreien, hacken','Vasthouden: onschadelijk maken, plaatsen, bevrijden, hacken'],
+['กระโดด ·','Jump ·','Springen ·','Springen ·'],['ก้ม (กดค้าง)','Crouch (hold)','Ducken (halten)','Bukken (vasthouden)'],['หรือ ลูกกลิ้ง เปลี่ยนปืน','or mouse wheel: change weapon','oder Mausrad: Waffe wechseln','of muiswiel: ander wapen'],['สลับกลับปืนก่อนหน้า','Previous weapon','Vorherige Waffe','Vorig wapen'],
+['คลิกขวา','Right click','Rechtsklick','Rechtermuisknop'],['เปิด/ปิดซูมสไนเปอร์ (หรือกด','Sniper zoom on/off (or hold','Zielfernrohr an/aus (oder','Sluipschuttervizier aan/uit (of'],['ค้าง) ·',') ·','halten) ·','vasthouden) ·'],['ปาระเบิด','Throw grenade','Granate werfen','Granaat gooien'],
+['หันได้ถ้าเมาส์ล็อกไม่ได้','Turn if the mouse cannot be locked','Drehen, falls die Maus nicht gesperrt werden kann','Draaien als de muis niet vastgezet kan worden'],['พักเกม','Pause','Pause','Pauze'],
+['ก้มหลังลังไม้เพื่อหลบกระสุน ศัตรูจะมองไม่เห็นและยิงโดนยากขึ้น กระโดดขึ้นไปยืนบนลังได้ · บนมือถือ: จอยซ้ายเดิน ลากฝั่งขวาเพื่อเล็ง ปุ่มยิง/ใช้/รีโหลด/กระโดด/ก้มอยู่ขวา · ยิงโดนหัวแรง 2 เท่า','Crouch behind wooden crates to dodge bullets: enemies cannot see you and miss more often. You can also jump on top of crates. · On a phone: left stick moves, drag on the right to aim, and the fire, use, reload, jump and crouch buttons are on the right. · Headshots do double damage.','Ducke dich hinter Holzkisten, um Kugeln auszuweichen: Gegner sehen dich nicht und treffen seltener. Du kannst auch auf Kisten springen. · Auf dem Handy: links steuern, rechts ziehen zum Zielen, die Tasten für Feuer, Aktion, Nachladen, Springen und Ducken sind rechts. · Kopftreffer machen doppelten Schaden.','Buk achter houten kisten om kogels te ontwijken: vijanden zien je niet en raken je minder vaak. Je kunt ook op kisten springen. · Op je telefoon: links lopen, rechts slepen om te richten, en de knoppen voor vuren, actie, herladen, springen en bukken zitten rechts. · Een hoofdschot doet dubbele schade.'],
+['คลิกเล่นต่อเพื่อกลับเข้าสนาม','Click Resume to get back in','Klicke auf Weiter, um zurückzukehren','Klik op Verder om terug te gaan'],['คลิกเล่นต่อเพื่อล็อกเมาส์อีกครั้ง','Click Resume to lock the mouse again','Klicke auf Weiter, um die Maus wieder zu sperren','Klik op Verder om de muis weer vast te zetten'],['กดเล่นต่อเพื่อกลับเข้าสนาม','Tap Resume to get back in','Tippe auf Weiter, um zurückzukehren','Tik op Verder om terug te gaan'],['เล่นต่อ','Resume','Weiter','Verder'],['กลับเมนู','Back to menu','Zum Menü','Naar het menu'],
+['Viper ปืนพก','Viper pistol','Viper Pistole','Viper pistool'],['AJ-7 คาร์บินเก็บเสียง','AJ-7 silenced carbine','AJ-7 Karabiner mit Schalldämpfer','AJ-7 karabijn met demper'],['Breacher ลูกซองปั๊ม','Breacher pump shotgun','Breacher Pumpgun','Breacher pompgeweer'],['Lancer ไรเฟิลเจาะเกราะ','Lancer armor-piercing rifle','Lancer panzerbrechendes Gewehr','Lancer pantserdoorborend geweer'],['SR-9 สไนเปอร์','SR-9 sniper rifle','SR-9 Scharfschützengewehr','SR-9 sluipschuttersgeweer'],['Brute ปืนกล','Brute machine gun','Brute Maschinengewehr','Brute machinegeweer'],['ระเบิดมือ','Grenade','Handgranate','Handgranaat'],
+['ทหาร','Soldier','Soldat','Soldaat'],['มีด','Knife fighter','Messerkämpfer','Messenvechter'],['หุ้มเกราะ','Heavy','Gepanzerter','Gepantserde'],['RPG','RPG','RPG','RPG'],['มือระเบิด','Bomber','Grenadier','Grenadier'],
+['ล้างบาง','Clean Sweep','Alle ausschalten','Schoonvegen'],['กำจัดศัตรูทุกตัวในเขาวงกต เหลือ 3 ตัวสุดท้ายจะขึ้นตำแหน่งให้','Take out every enemy in the maze. The last 3 are marked for you.','Schalte alle Gegner im Labyrinth aus. Die letzten 3 werden markiert.','Schakel alle vijanden in het doolhof uit. De laatste 3 worden gemarkeerd.'],['ภารกิจหลัก','Core mission','Hauptmission','Hoofdmissie'],
+['กู้ระเบิด','Defuse','Entschärfen','Onschadelijk maken'],['ศัตรูวางระเบิดไว้ที่จุด B ไปให้ถึงแล้วกด E ค้างจนกู้สำเร็จก่อนเวลาหมด เก็บชุดกู้ระเบิดจะเร็วขึ้นเท่าตัว','The enemy planted a bomb at site B. Get there and hold E until it is defused, before time runs out. A defuse kit makes it twice as fast.','Der Feind hat bei Punkt B eine Bombe gelegt. Geh hin und halte E, bis sie entschärft ist, bevor die Zeit abläuft. Mit dem Entschärfungsset geht es doppelt so schnell.','De vijand heeft een bom geplaatst bij punt B. Ga erheen en houd E vast tot hij onschadelijk is, voordat de tijd om is. Met een ontmantelset gaat het twee keer zo snel.'],['แนว CS','CS style','CS-Stil','CS-stijl'],
+['ช่วยตัวประกัน','Rescue','Geiselrettung','Gijzelaars redden'],['ปลดเชือกตัวประกัน 2 คนในห้องที่ถูกยึด แล้วพาเดินกลับจุดอพยพ','Untie the 2 hostages in the occupied rooms and lead them back to the extraction point.','Befreie die 2 Geiseln in den besetzten Räumen und führe sie zum Evakuierungspunkt zurück.','Maak de 2 gijzelaars in de bezette kamers los en breng ze terug naar het evacuatiepunt.'],['คุ้มกัน','Escort','Eskorte','Escorte'],
+['ขโมยข้อมูล','Data Heist','Datenraub','Dataroof'],['แฮ็กเทอร์มินัล 3 เครื่อง สัญญาณเตือนจะดังและกองหนุนจะมา จากนั้นหนีไปจุดอพยพก่อนล็อกดาวน์','Hack 3 terminals. The alarm goes off and reinforcements arrive, so escape to the extraction point before lockdown.','Hacke 3 Terminals. Dann geht der Alarm los und Verstärkung rückt an. Flieh vor der Abriegelung zum Evakuierungspunkt.','Hack 3 terminals. Dan gaat het alarm af en komt er versterking. Vlucht naar het evacuatiepunt voordat alles op slot gaat.'],['แทรกซึม','Infiltration','Infiltration','Infiltratie'],
+['วางระเบิด','Demolition','Sprengung','Sloop'],['คุณคือฝ่ายบุก ถือระเบิดไปวางที่จุด A แล้วป้องกันไว้ 40 วินาที อย่าให้ศัตรูเข้ามากู้ได้','You are the attacker. Plant the bomb at site A and guard it for 40 seconds. Do not let the enemy defuse it.','Du greifst an. Lege die Bombe bei Punkt A und verteidige sie 40 Sekunden lang. Der Feind darf sie nicht entschärfen.','Jij valt aan. Plaats de bom bij punt A en verdedig hem 40 seconden. Laat de vijand hem niet onschadelijk maken.'],
+['คุ้มกัน VIP','VIP Escort','VIP-Eskorte','VIP-escorte'],['พา VIP (HP 200) เดินจากฐานไปถึงจุดหมาย ศัตรูยิง VIP ได้ เข้าใกล้แล้วกด E ค้างเพื่อถ่ายเลือดตัวเองให้ VIP ด่านนี้มีชุดปฐมพยาบาลเยอะเป็นพิเศษ','Walk the VIP (200 HP) from base to the destination. Enemies can shoot the VIP. Stand close and hold E to give the VIP your own health. This level has extra medkits.','Bring den VIP (200 HP) von der Basis zum Ziel. Gegner können auf den VIP schießen. Geh nah heran und halte E, um eigene Lebenspunkte abzugeben. In diesem Level gibt es besonders viele Verbandskästen.','Breng de VIP (200 HP) van de basis naar de bestemming. Vijanden kunnen op de VIP schieten. Ga dichtbij staan en houd E vast om je eigen levenspunten te geven. In dit level liggen extra verbanddozen.'],
+['VIP ถูกสังหาร','The VIP was killed','Der VIP wurde getötet','De VIP is gedood'],['คุณถูกกำจัด','You were killed','Du wurdest ausgeschaltet','Je bent uitgeschakeld'],['กำจัด{0}','Eliminated: {0}','Ausgeschaltet: {0}','Uitgeschakeld: {0}'],[' · เฮดช็อต',' · headshot',' · Kopftreffer',' · hoofdschot'],['ระวัง! ศัตรูปาระเบิด','Watch out! Enemy grenade','Achtung! Feindliche Granate','Pas op! Vijandelijke granaat'],
+['ระเบิดมือ +2 (กด G ปาเร็ว หรือ 7)','Grenades +2 (G to throw, or 7)','Handgranaten +2 (G zum Werfen oder 7)','Handgranaten +2 (G om te gooien, of 7)'],['กระสุน {0} +{1}','{0} ammo +{1}','Munition {0} +{1}','Munitie {0} +{1}'],['ได้อาวุธใหม่: {0} (กด {1})','New weapon: {0} (press {1})','Neue Waffe: {0} (Taste {1})','Nieuw wapen: {0} (toets {1})'],['เติมกระสุนทุกกระบอก','Ammo for all weapons','Munition für alle Waffen','Munitie voor alle wapens'],['กล่องกระสุน (ยังไม่มีปืนรอง)','Ammo box (no second weapon yet)','Munitionskiste (noch keine zweite Waffe)','Munitiekist (nog geen tweede wapen)'],['ชุดปฐมพยาบาล +40','Medkit +40','Verbandskasten +40','Verbanddoos +40'],['เสื้อเกราะ +50','Armor +50','Schutzweste +50','Kogelvrij vest +50'],['ได้ชุดกู้ระเบิด: กู้เร็วขึ้น 2 เท่า','Defuse kit: defusing is twice as fast','Entschärfungsset: doppelt so schnell','Ontmantelset: twee keer zo snel'],
+['ศัตรูถูกกำจัดหมดแล้ว','All enemies eliminated','Alle Gegner ausgeschaltet','Alle vijanden uitgeschakeld'],['กำจัดศัตรู · เหลือ {0} จาก {1}','Eliminate enemies · {0} of {1} left','Gegner ausschalten · noch {0} von {1}','Schakel vijanden uit · nog {0} van {1}'],['เป้าหมาย','Target','Ziel','Doelwit'],
+['ระเบิดทำงานก่อนกู้สำเร็จ','The bomb went off before you defused it','Die Bombe ist explodiert, bevor du sie entschärft hast','De bom ontplofte voordat je hem onschadelijk maakte'],['กด E ค้าง: กู้ระเบิด (มีชุดกู้)','Hold E: defuse (with kit)','E halten: entschärfen (mit Set)','E vasthouden: onschadelijk maken (met set)'],['กด E ค้าง: กู้ระเบิด','Hold E: defuse the bomb','E halten: Bombe entschärfen','E vasthouden: bom onschadelijk maken'],['กู้ระเบิดสำเร็จ','Bomb defused','Bombe entschärft','Bom onschadelijk gemaakt'],['อยู่ที่ระเบิดแล้ว กด E ค้างไว้ อย่าปล่อย','You are at the bomb. Hold E and do not let go','Du bist an der Bombe. Halte E und lass nicht los','Je bent bij de bom. Houd E vast en laat niet los'],['หาระเบิดที่จุด B แล้วกู้ให้ทัน','Find the bomb at site B and defuse it in time','Finde die Bombe bei Punkt B und entschärfe sie rechtzeitig','Zoek de bom bij punt B en maak hem op tijd onschadelijk'],[' · มีชุดกู้',' · have kit',' · Set dabei',' · set bij je'],['ระเบิด B','Bomb B','Bombe B','Bom B'],['ชุดกู้','Kit','Set','Set'],
+['หมดเวลาวางระเบิด','Out of time to plant the bomb','Keine Zeit mehr, die Bombe zu legen','Geen tijd meer om de bom te plaatsen'],['ศัตรูกู้ระเบิดของคุณได้','The enemy defused your bomb','Der Feind hat deine Bombe entschärft','De vijand heeft je bom onschadelijk gemaakt'],['เป้าหมายถูกทำลาย','Target destroyed','Ziel zerstört','Doelwit vernietigd'],['กด E ค้าง: วางระเบิด','Hold E: plant the bomb','E halten: Bombe legen','E vasthouden: bom plaatsen'],['ระเบิดติดตั้งแล้ว','Bomb planted','Bombe gelegt','Bom geplaatst'],['ป้องกันไว้ 40 วินาที ศัตรูกำลังมากู้','Guard it for 40 seconds. The enemy is coming to defuse it','Verteidige sie 40 Sekunden. Der Feind kommt, um sie zu entschärfen','Verdedig hem 40 seconden. De vijand komt hem onschadelijk maken'],['อยู่ในจุด A แล้ว กด E ค้างเพื่อวาง','You are at site A. Hold E to plant','Du bist bei Punkt A. Halte E zum Legen','Je bent bij punt A. Houd E vast om te plaatsen'],['นำระเบิดไปวางที่จุด A','Take the bomb to site A','Bring die Bombe zu Punkt A','Breng de bom naar punt A'],['ศัตรูกำลังกู้ระเบิด! ยิงมันเร็ว','The enemy is defusing! Shoot them','Der Feind entschärft! Schnell schießen','De vijand is aan het ontmantelen! Schiet'],['ป้องกันระเบิดจนกว่าจะทำงาน','Guard the bomb until it goes off','Verteidige die Bombe bis zur Explosion','Verdedig de bom tot hij ontploft'],['จุด A','Site A','Punkt A','Punt A'],['ระเบิด','Bomb','Bombe','Bom'],
+['หมดเวลา ตัวประกันไม่รอด','Out of time. The hostages did not make it','Zeit abgelaufen. Die Geiseln haben nicht überlebt','De tijd is om. De gijzelaars hebben het niet gehaald'],['ตัวประกันปลอดภัย {0}/2','Hostages safe {0}/2','Geiseln in Sicherheit {0}/2','Gijzelaars veilig {0}/2'],['ช่วยตัวประกันได้ครบ','All hostages rescued','Alle Geiseln gerettet','Alle gijzelaars gered'],['กด E ค้าง: ปลดเชือกตัวประกัน','Hold E: untie the hostage','E halten: Geisel befreien','E vasthouden: gijzelaar losmaken'],['ปลดตัวประกันแล้ว พาไปจุดอพยพ','Hostage freed. Lead them to extraction','Geisel befreit. Führe sie zum Evakuierungspunkt','Gijzelaar bevrijd. Breng hem naar het evacuatiepunt'],[' · กำลังตามคุณ {0} คน',' · {0} following you',' · Begleitet: {0}',' · Bij je: {0}'],[' · หาห้องที่ถูกยึด',' · find the occupied rooms',' · finde die besetzten Räume',' · zoek de bezette kamers'],['ตัวประกัน','Hostage','Geisel','Gijzelaar'],['จุดอพยพ','Extraction','Evakuierung','Evacuatie'],
+['ล็อกดาวน์ก่อนหนีออก','Lockdown before you got out','Abriegelung vor deiner Flucht','Alles op slot voordat je weg was'],['หนีออกพร้อมข้อมูล','You escaped with the data','Mit den Daten entkommen','Ontsnapt met de data'],['กด E ค้าง: แฮ็กเทอร์มินัล','Hold E: hack the terminal','E halten: Terminal hacken','E vasthouden: terminal hacken'],['ดาวน์โหลดข้อมูล {0}/3','Data downloaded {0}/3','Daten heruntergeladen {0}/3','Data gedownload {0}/3'],['สัญญาณเตือนดัง!','Alarm!','Alarm!','Alarm!'],['หนีไปจุดอพยพก่อนล็อกดาวน์','Get to extraction before lockdown','Flieh vor der Abriegelung zum Evakuierungspunkt','Naar het evacuatiepunt voordat alles op slot gaat'],['แฮ็กเทอร์มินัล {0}/3','Hack terminals {0}/3','Terminals hacken {0}/3','Terminals hacken {0}/3'],['หนีไปจุดอพยพ (วงสีเขียวจุดเริ่ม)','Escape to extraction (green ring at the start)','Flieh zum Evakuierungspunkt (grüner Ring am Start)','Vlucht naar het evacuatiepunt (groene ring bij de start)'],['เทอร์มินัล','Terminal','Terminal','Terminal'],
+['VIP ถึงจุดหมายอย่างปลอดภัย','The VIP arrived safely','Der VIP ist sicher am Ziel','De VIP is veilig aangekomen'],['VIP เลือดเต็มแล้ว','The VIP is at full health','Der VIP hat volles Leben','De VIP heeft volle levens'],['เลือดคุณเหลือน้อยเกินไป หาชุดปฐมพยาบาลก่อน','Your health is too low. Find a medkit first','Du hast zu wenig Leben. Such erst einen Verbandskasten','Je hebt te weinig leven. Zoek eerst een verbanddoos'],['กด E ค้าง: ถ่ายเลือดให้ VIP ({0}/200)','Hold E: heal the VIP ({0}/200)','E halten: VIP heilen ({0}/200)','E vasthouden: VIP genezen ({0}/200)'],['VIP หยุดรอ กลับไปหาเขา','The VIP is waiting. Go back','Der VIP wartet. Geh zurück','De VIP wacht. Ga terug'],['กด E ค้างเพื่อถ่ายเลือด','Hold E to heal','E halten zum Heilen','Houd E vast om te genezen'],['คุ้มกัน VIP ไปจุดหมาย','Escort the VIP to the destination','Bring den VIP zum Ziel','Breng de VIP naar de bestemming'],['จุดหมาย','Destination','Ziel','Bestemming'],
+['กำลังรีโหลด…','Reloading…','Lädt nach…','Herladen…'],['{0} <small>ลูก</small>','{0} <small>left</small>','{0} <small>Stück</small>','{0} <small>stuks</small>'],[' · ด่าน {0}',' · level {0}',' · Level {0}',' · level {0}'],['{0} {1}ม.','{0} {1} m','{0} {1} m','{0} {1} m'],
+['ภารกิจสำเร็จ','Mission complete','Mission erfüllt','Missie geslaagd'],['ภารกิจล้มเหลว','Mission failed','Mission gescheitert','Missie mislukt'],[' · จบแคมเปญ! รอบถัดไปศัตรูจะดุขึ้น',' · Campaign complete! Enemies are tougher next time',' · Kampagne geschafft! Nächstes Mal sind die Gegner stärker',' · Campagne voltooid! De volgende keer zijn de vijanden sterker'],['กำจัด','Kills','Abschüsse','Kills'],['เฮดช็อต','Headshots','Kopftreffer','Hoofdschoten'],['แม่นยำ','Accuracy','Präzision','Precisie'],['เวลา','Time','Zeit','Tijd'],['ด่านถัดไป','Next level','Nächstes Level','Volgend level'],['เล่นซ้ำ','Play again','Nochmal','Opnieuw'],['ลองใหม่','Try again','Neu versuchen','Probeer opnieuw'],['เมนู','Menu','Menü','Menu'],
+['กำลังโหลดโมเดลตัวละครและปืน…','Loading character and weapon models…','Figuren und Waffen werden geladen…','Personages en wapens laden…'],['โหลดโมเดลไม่ได้ ใช้แบบเบาแทน','Could not load the models, using the light ones','Modelle konnten nicht geladen werden, einfache werden benutzt','Modellen laden mislukt, de eenvoudige worden gebruikt'],
+['ล็อกเมาส์ไม่ได้ในหน้านี้: ลากเมาส์ (กดค้าง) เพื่อหัน หรือใช้ลูกศร ← → · คลิกซ้ายยิง','The mouse cannot be locked on this page: drag to turn, or use the arrow keys ← → · left click fires','Die Maus kann hier nicht gesperrt werden: zum Drehen ziehen oder Pfeiltasten ← → benutzen · Linksklick schießt','De muis kan hier niet worden vastgezet: sleep om te draaien of gebruik de pijltjes ← → · linkermuisknop schiet'],
+['ปิด debug mode','Turn debug off','Debug ausschalten','Debug uitzetten'],['เริ่มภารกิจ (ด่าน · ซีดแผนที่ เว้นว่างได้)','Start a mission (level · map seed, optional)','Mission starten (Level · Karten-Seed, optional)','Missie starten (level · kaart-seed, optioneel)'],['ด่าน','Level','Level','Level'],['ซีดแผนที่','Map seed','Karten-Seed','Kaart-seed'],['เริ่ม','Start','Start','Start'],['เปิด/ปิด','Switches','Schalter','Schakelaars'],
+['อมตะ','God mode','Unverwundbar','Onkwetsbaar'],['กระสุนไม่หมด','Infinite ammo','Unendlich Munition','Oneindig munitie'],['หยุดศัตรู','Freeze enemies','Gegner einfrieren','Vijanden bevriezen'],['เห็นแผนที่ทั้งหมด','Reveal map','Karte aufdecken','Hele kaart tonen'],['หยุดเวลาภารกิจ','Stop mission timer','Missionszeit anhalten','Missietijd stoppen'],['เดินทะลุกำแพง','Walk through walls','Durch Wände gehen','Door muren lopen'],
+['คำสั่ง (ใช้ได้ระหว่างเล่น กดพักเกมก่อน)','Actions (during a mission, while paused)','Aktionen (während einer Mission, in der Pause)','Acties (tijdens een missie, in de pauze)'],['ปืนครบทุกแบบ','All weapons','Alle Waffen','Alle wapens'],['เลือดและเกราะเต็ม','Full health and armor','Leben und Weste voll','Leven en vest vol'],['ไปที่เป้าหมาย','Go to objective','Zum Ziel springen','Naar het doel'],['กำจัดศัตรูทั้งหมด','Kill all enemies','Alle Gegner ausschalten','Alle vijanden uitschakelen'],['ชนะภารกิจทันที','Win now','Sofort gewinnen','Direct winnen'],['เสกศัตรู','Spawn enemy','Gegner erzeugen','Vijand plaatsen'],['เสร็จแล้ว: {0}','Done: {0}','Erledigt: {0}','Klaar: {0}'],['ศัตรู {0}','Enemies {0}','Gegner {0}','Vijanden {0}'],['กด ` เปิดเมนู debug','Press ` for the debug menu','Taste ` für das Debug-Menü','Toets ` voor het debugmenu'],
+['ผ่านด้วย debug mode','Won with debug mode','Mit Debug-Modus gewonnen','Gewonnen met debugmodus']];
+const LANGS={th:{n:'ไทย',f:'<path fill="#a51931" d="M0 0h60v40H0z"/><path fill="#f4f5f8" d="M0 6.67h60v26.66H0z"/><path fill="#2d2a4a" d="M0 13.33h60v13.34H0z"/>'},
+ en:{n:'English',f:'<path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#c8102e" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/>'},
+ de:{n:'Deutsch',f:'<path d="M0 0h60v14H0z"/><path fill="#d00" d="M0 13.33h60v13.34H0z"/><path fill="#ffce00" d="M0 26.67h60V40H0z"/>'},
+ nl:{n:'Nederlands',f:'<path fill="#ae1c28" d="M0 0h60v14H0z"/><path fill="#fff" d="M0 13.33h60v13.34H0z"/><path fill="#21468b" d="M0 26.67h60V40H0z"/>'}};
+let lang='th';try{const v=localStorage.getItem('mazeops.lang');if(LANGS[v])lang=v}catch(e){}
+const TXM=new Map(TXT.map(r=>[r[0],r])),trMiss=new Set();
+/* tr('text') or tr`text ${value}` */
+function tr(s,...v){
+ const k=typeof s==='string'?s:s.reduce((a,p,i)=>a+(i?`{${i-1}}`:'')+p,''),q=TXM.get(k);let o=k;
+ if(!q)trMiss.add(k);else if(lang!=='th')o=q[{en:1,de:2,nl:3}[lang]];
+ return v.length?o.replace(/\{(\d)\}/g,(_,i)=>v[i]):o}
+/* Thai text that is written in the page markup */
+const STATIC=[],isTh=s=>/[\u0e00-\u0e7f]/.test(s||'');
+{const w=document.createTreeWalker($('app'),NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(isTh(n.data)){const[,a,k,b]=n.data.match(/^(\s*)([^]*?)(\s*)$/);const m=n;STATIC.push(()=>{m.data=a+tr(k)+b})}
+ for(const e of $('app').querySelectorAll('[aria-label]')){const k=e.getAttribute('aria-label');if(isTh(k))STATIC.push(()=>e.setAttribute('aria-label',tr(k)))}}
+for(const b of document.querySelectorAll('.flags')){b.innerHTML=Object.entries(LANGS).map(([k,l])=>`<button data-l="${k}" title="${l.n}" aria-label="${l.n}"><svg viewBox="0 0 60 40" aria-hidden="true">${l.f}</svg></button>`).join('');
+ b.addEventListener('click',e=>{const f=e.target.closest('button');if(f){setLang(f.dataset.l);flagCode(f.dataset.l)}})}
+function setLang(l){
+ lang=l;try{localStorage.setItem('mazeops.lang',l)}catch(e){}
+ document.documentElement.lang=l;for(const f of STATIC)f();
+ for(const b of document.querySelectorAll('.flags button'))b.setAttribute('aria-pressed',b.dataset.l===l);
+ drawCards();campLbl();pauseLbl();gfxMsg(gfxM);dbgPanel()}
+/* debug switches; the panel itself is further down */
+const DBG={on:false,god:false,ammo:false,freeze:false,map:false,time:false,clip:false};try{Object.assign(DBG,JSON.parse(sessionStorage.getItem('mazeops.debug')||'{}'))}catch(e){}
 
 /* ---------------- data ---------------- */
 const DIFF={easy:{dmg:.55,hp:.8,acc:.75,cnt:.8,time:1.35},normal:{dmg:1,hp:1,acc:1,cnt:1,time:1},hard:{dmg:1.45,hp:1.25,acc:1.2,cnt:1.3,time:.8}};
@@ -826,9 +915,9 @@ function raySphere(o,d,c,r){_b.subVectors(o,c);const b=_b.dot(d),cc=_b.lengthSq(
 function fire(){
  const w=WEAP[P.cur],iv=P.inv[P.cur];
  if(P.cool>0||P.rl>0||P.swap>0)return false;
- if(w.nade){if(iv.mag<=0)return false;iv.mag--;P.cool=w.rate;throwNade();if(iv.mag<=0)setWeapon(WORDER.filter(k=>P.inv[k]&&k!=='nade').pop());return true}
+ if(w.nade){if(iv.mag<=0)return false;if(!DBG.ammo)iv.mag--;P.cool=w.rate;throwNade();if(iv.mag<=0)setWeapon(WORDER.filter(k=>P.inv[k]&&k!=='nade').pop());return true}
  if(iv.mag<=0){sTone(180,.05,.2,'square');P.cool=.25;reload();return false}
- iv.mag--;P.cool=w.rate;P.kick=Math.min(.25,P.kick+w.kick);P.shots++;
+ if(!DBG.ammo)iv.mag--;P.cool=w.rate;P.kick=Math.min(.25,P.kick+w.kick);P.shots++;
  sNoise(w.snd[0],w.snd[1],w.snd[2]);sTone(w.slot===3?90:140,.12,.3,'sine',40);
  flashMat.opacity=1;vmFlash.intensity=3;mLight.intensity=2.5;
  camera.getWorldPosition(_o);const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
@@ -866,7 +955,7 @@ function updNades(dt){
   n.m.position.set(n.x,n.y,n.z);n.m.rotation.x+=dt*8;if(n.enemy&&n.m.children[0])n.m.children[0].visible=Math.sin(n.t*(n.t<.8?40:16))>0;
   if(n.t<=0){world.remove(n.m);G.nades.splice(i,1);boom(n.x,n.z,5.5);
    if(!n.enemy)for(const e of G.en){if(e.dead)continue;const d=Math.hypot(e.x-n.x,e.z-n.z);if(d<6.5&&los(n.x,n.z,e.x,e.z))damageEnemy(e,170*(1-d/6.5),false)}
-   const pd=Math.hypot(P.x-n.x,P.z-n.z);if(n.enemy){if(pd<5.5&&los(n.x,n.z,P.x,P.z))hurt(pd<2?70:70*(1-(pd-2)/3.5)+8,{x:n.x,z:n.z});const V=G.vip;if(V&&V.hp>0){const vd=Math.hypot(V.x-n.x,V.z-n.z);if(vd<5.5){V.hp-=vd<2?90:90*(1-(vd-2)/3.5);V.flash=.15;if(V.hp<=0&&G.state==='play'){V.hp=0;lose('VIP ถูกสังหาร')}}}}else if(pd<6.5&&los(n.x,n.z,P.x,P.z))hurt(75*(1-pd/6.5),{x:n.x,z:n.z});alertNear(n.x,n.z,30)}
+   const pd=Math.hypot(P.x-n.x,P.z-n.z);if(n.enemy){if(pd<5.5&&los(n.x,n.z,P.x,P.z))hurt(pd<2?70:70*(1-(pd-2)/3.5)+8,{x:n.x,z:n.z});const V=G.vip;if(V&&V.hp>0){const vd=Math.hypot(V.x-n.x,V.z-n.z);if(vd<5.5){V.hp-=vd<2?90:90*(1-(vd-2)/3.5);V.flash=.15;if(V.hp<=0&&G.state==='play'){V.hp=0;lose(tr('VIP ถูกสังหาร'))}}}}else if(pd<6.5&&los(n.x,n.z,P.x,P.z))hurt(75*(1-pd/6.5),{x:n.x,z:n.z});alertNear(n.x,n.z,30)}
  }
 }
 function vipMesh(){
@@ -884,24 +973,24 @@ function enemyShootV(e,d,dV){
  e.cool=d.rate*(.9+RAND()*.6);if(d.burst){e.shots++;if(e.shots>=d.burst){e.shots=0;e.cool=1.7}}
  const hit=RAND()<clamp(d.acc*D.acc*(1.2-dV/30),.08,.85)*.8;const f=[Math.sin(e.ang),Math.cos(e.ang)],s=d.sc;
  tracer(new THREE.Vector3(e.x+f[0]*1.1*s,1.17*s,e.z+f[1]*1.1*s),new THREE.Vector3(V.x+(hit?0:(RAND()-.5)*2),hit?1.2:.5+RAND(),V.z+(hit?0:(RAND()-.5)*2)),0xff6a5a);sNoise(1600,.18,.35*distVol(e.x,e.z));
- if(hit){V.hp-=d.dmg*D.dmg;V.flash=.1;if(V.hp<=0&&G.state==='play'){V.hp=0;V.g.rotation.x=-Math.PI/2;lose('VIP ถูกสังหาร')}}
+ if(hit){V.hp-=d.dmg*D.dmg;V.flash=.1;if(V.hp<=0&&G.state==='play'){V.hp=0;V.g.rotation.x=-Math.PI/2;lose(tr('VIP ถูกสังหาร'))}}
 }
 function dropGun(){const pool=['smg','shotgun','nade','nade'];if(G.lvl>=1)pool.push('rifle','lmg');if(G.lvl>=2)pool.push('sniper');return pool[Math.floor(RAND()*pool.length)]}
 function respawn(){const c=G.open.filter(i=>G.pFlow[i]>=12&&!los(cx(i),cz(i),P.x,P.z));if(!c.length)return;const i=c[Math.floor(RAND()*c.length)];const gl=G.ex.goal&&(G.mid==='hold'||G.ex.phase==='armed')?G.ex.goal:null;spawnEnemy(rndType(),i,gl?{goal:gl}:{})}
 function damageEnemy(e,dmg,hd){
  e.hp-=dmg;e.flash=.08;if(!e.alert)alertE(e);
- if(e.hp<=0&&!e.dead){e.dead=true;e.deadT=0;P.kills++;if(hd)P.heads++;if(e.g.userData.visor)e.g.userData.visor.material.color.setHex(0x222222);feed(`กำจัด${ETYPE[e.type].n}${hd?' · เฮดช็อต':''}`);sNoise(500,.3,.25*distVol(e.x,e.z));
+ if(e.hp<=0&&!e.dead){e.dead=true;e.deadT=0;P.kills++;if(hd)P.heads++;if(e.g.userData.visor)e.g.userData.visor.material.color.setHex(0x222222);feed(tr`กำจัด${tr(ETYPE[e.type].n)}`+(hd?tr(' · เฮดช็อต'):''));sNoise(500,.3,.25*distVol(e.x,e.z));
   if(RAND()<(e.type==='heavy'?.45:.25))addPickup(e.type==='heavy'&&RAND()<.6?'lmg':dropGun(),e.x+.6,e.z);
   if(RAND()<.38){const r=RAND();addPickup(r<.55?'ammo':r<.85?'med':'armor',e.x,e.z)}
   e.onGoal=0;e.defT=0;
  }
 }
 function hurt(dmg,src){
- if(G.state!=='play')return;
+ if(G.state!=='play'||DBG.god)return;
  if(P.ar>0){const a=Math.min(P.ar,dmg*.6);P.ar-=a;dmg-=a}
  P.hp-=dmg;P.hurtT=.5;sTone(160,.12,.25,'sawtooth',80);
  if(src){const sx=src.x-P.x,sz=src.z-P.z,f=[-Math.sin(P.yaw),-Math.cos(P.yaw)],r=[Math.cos(P.yaw),-Math.sin(P.yaw)];const ang=Math.atan2(sx*r[0]+sz*r[1],sx*f[0]+sz*f[1]);const di=$('dmg').firstElementChild;di.style.transform=`rotate(${ang}rad)`;di.style.transition='none';di.style.opacity=1;requestAnimationFrame(()=>{di.style.transition='opacity .8s';di.style.opacity=0})}
- if(P.hp<=0){P.hp=0;lose('คุณถูกกำจัด')}
+ if(P.hp<=0){P.hp=0;lose(tr('คุณถูกกำจัด'))}
 }
 
 /* ---------------- enemies ---------------- */
@@ -935,7 +1024,7 @@ function enemyNade(e,d,dist,tg){
  const m=new THREE.Mesh(GEO.ball,GM.nadeM);m.scale.setScalar(.1);world.add(m);
  const led=new THREE.Mesh(GEO.ball,new THREE.MeshBasicMaterial({color:0xff2020}));led.scale.setScalar(.5);led.position.y=.9;m.add(led);
  G.nades.push({m,x:x0,y:y0,z:z0,vx:(tx-x0)/T,vy:(.1-y0+.5*15*T*T)/T,vz:(tz-z0)/T,t:1.9,enemy:true});sTone(260,.12,.12*distVol(e.x,e.z)+.03,'triangle',140);
- if(Math.hypot(tg.x-P.x,tg.z-P.z)<8)feed('ระวัง! ศัตรูปาระเบิด');
+ if(Math.hypot(tg.x-P.x,tg.z-P.z)<8)feed(tr('ระวัง! ศัตรูปาระเบิด'));
 }
 function updRockets(dt){
  for(let i=G.rockets.length-1;i>=0;i--){const r=G.rockets[i];r.t-=dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.z+=r.vz*dt;r.m.position.set(r.x,r.y,r.z);
@@ -945,7 +1034,7 @@ function updRockets(dt){
    world.remove(r.m);G.rockets.splice(i,1);boom(r.x,r.z,3.2);
    const pd=Math.hypot(P.x-r.x,P.z-r.z);
    if(hitP||pd<1.4)hurt(9999,{x:r.x,z:r.z});else if(pd<4&&los(r.x,r.z,P.x,P.z))hurt(55*(1-(pd-1.4)/2.6),{x:r.x,z:r.z});
-   if(V&&V.hp>0){const vd=Math.hypot(V.x-r.x,V.z-r.z);if(vd<4){V.hp-=hitV||vd<1.4?140:50*(1-(vd-1.4)/2.6);V.flash=.15;if(V.hp<=0&&G.state==='play'){V.hp=0;lose('VIP ถูกสังหาร')}}}
+   if(V&&V.hp>0){const vd=Math.hypot(V.x-r.x,V.z-r.z);if(vd<4){V.hp-=hitV||vd<1.4?140:50*(1-(vd-1.4)/2.6);V.flash=.15;if(V.hp<=0&&G.state==='play'){V.hp=0;lose(tr('VIP ถูกสังหาร'))}}}
   }
  }
 }
@@ -964,6 +1053,7 @@ function updEnemies(dt){
  for(let i=G.en.length-1;i>=0;i--){
   const e=G.en[i],d=ETYPE[e.type];
   if(e.dead){e.deadT+=dt;e.g.rotation.x=Math.max(-Math.PI/2,-e.deadT*5);e.g.position.y=e.deadT>5?-(e.deadT-5):0;if(e.deadT>6.5){world.remove(e.g);G.en.splice(i,1)}continue}
+  if(DBG.freeze){e.flash-=dt;e.g.userData.cm.emissive.setHex(e.flash>0?0x884444:0x000000);if(e.g.userData.mixer)animHQ(e.g.userData,0,dt);continue}
   e.cool-=dt;e.losT-=dt;e.flash-=dt;if(e.react>0&&e.los)e.react-=dt;
   const dx=P.x-e.x,dz=P.z-e.z,dist=Math.hypot(dx,dz);
   if(e.losT<=0){e.losT=.15+RAND()*.1;e.los=dist<40&&los(e.x,e.z,P.x,P.z)&&!crateLOS(e.x,1.55*ETYPE[e.type].sc,e.z,P.x,P.y+P.eye-.05,P.z);if(e.los){e.seen=G.t;if(dist<20)alertE(e)}if(G.vip&&G.vip.hp>0){const V=G.vip;e.dV=Math.hypot(V.x-e.x,V.z-e.z);e.losV=e.dV<30&&los(e.x,e.z,V.x,V.z);if(e.losV&&e.dV<16)alertE(e)}else e.losV=false}
@@ -974,7 +1064,7 @@ function updEnemies(dt){
    if(e.los&&dist<d.range&&!d.melee){e.face=Math.atan2(dx,dz);attack(e,d,dist,dt)}
   }else if(e.alert&&e.losV&&(!e.los||e.dV<dist*.8)&&e.dV<d.range+4){
    const V=G.vip,vx=V.x-e.x,vz=V.z-e.z;e.face=Math.atan2(vx,vz);
-   if(d.melee){if(e.dV>1.1){const n=e.dV<4?V:(stepTo(G.vFlow,e.x,e.z)||V);moved=goTo(e,n.x,n.z,spd,dt)}if(e.dV<d.range&&e.cool<=0&&e.react<=0){e.cool=d.rate;e.act=true;V.hp-=d.dmg*D.dmg;V.flash=.1;if(V.hp<=0&&G.state==='play'){V.hp=0;lose('VIP ถูกสังหาร')}}}
+   if(d.melee){if(e.dV>1.1){const n=e.dV<4?V:(stepTo(G.vFlow,e.x,e.z)||V);moved=goTo(e,n.x,n.z,spd,dt)}if(e.dV<d.range&&e.cool<=0&&e.react<=0){e.cool=d.rate;e.act=true;V.hp-=d.dmg*D.dmg;V.flash=.1;if(V.hp<=0&&G.state==='play'){V.hp=0;lose(tr('VIP ถูกสังหาร'))}}}
    else{if(e.dV>d.keep){const n=stepTo(G.vFlow,e.x,e.z)||V;moved=goTo(e,n.x,n.z,spd*.85,dt)}e.face=Math.atan2(vx,vz);attack(e,d,e.dV,dt,V)}
   }else if(e.alert&&e.los&&dist<d.range+(d.melee?3:6)){
    e.face=Math.atan2(dx,dz);
@@ -1024,12 +1114,12 @@ function updPickups(dt){
  for(let i=G.pk.length-1;i>=0;i--){const p=G.pk[i];p.m.rotation.y+=dt*1.6;p.m.position.y=.7+Math.sin(G.t*3+i)*.08;
   if(Math.hypot(p.x-P.x,p.z-P.z)>1.3)continue;
   let ok=true,msg='';
-  if(p.kind==='nade'){const iv=P.inv.nade;if(iv&&iv.mag>=5)ok=false;else{if(iv)iv.mag=Math.min(5,iv.mag+2);else P.inv.nade={mag:2,res:0};msg='ระเบิดมือ +2 (กด G ปาเร็ว หรือ 7)'}}
-  else if(WEAP[p.kind]){const w=WEAP[p.kind];if(P.inv[p.kind]){P.inv[p.kind].res+=w.mag*2;msg=`กระสุน ${w.n} +${w.mag*2}`}else{P.inv[p.kind]={mag:w.mag,res:w.mag*2};setWeapon(p.kind);msg=`ได้อาวุธใหม่: ${w.n} (กด ${w.slot})`}}
-  else if(p.kind==='ammo'){let any=false;for(const k in P.inv)if(k==='nade'){P.inv.nade.mag=Math.min(5,P.inv.nade.mag+1)}else if(k!=='pistol'){P.inv[k].res+=WEAP[k].mag;any=true}msg=any?'เติมกระสุนทุกกระบอก':'กล่องกระสุน (ยังไม่มีปืนรอง)';ok=any}
-  else if(p.kind==='med'){if(P.hp>=100)ok=false;else{P.hp=Math.min(100,P.hp+40);msg='ชุดปฐมพยาบาล +40'}}
-  else if(p.kind==='armor'){if(P.ar>=100)ok=false;else{P.ar=Math.min(100,P.ar+50);msg='เสื้อเกราะ +50'}}
-  else if(p.kind==='kit'){P.kit=true;msg='ได้ชุดกู้ระเบิด: กู้เร็วขึ้น 2 เท่า'}
+  if(p.kind==='nade'){const iv=P.inv.nade;if(iv&&iv.mag>=5)ok=false;else{if(iv)iv.mag=Math.min(5,iv.mag+2);else P.inv.nade={mag:2,res:0};msg=tr('ระเบิดมือ +2 (กด G ปาเร็ว หรือ 7)')}}
+  else if(WEAP[p.kind]){const w=WEAP[p.kind];if(P.inv[p.kind]){P.inv[p.kind].res+=w.mag*2;msg=tr`กระสุน ${tr(w.n)} +${w.mag*2}`}else{P.inv[p.kind]={mag:w.mag,res:w.mag*2};setWeapon(p.kind);msg=tr`ได้อาวุธใหม่: ${tr(w.n)} (กด ${w.slot})`}}
+  else if(p.kind==='ammo'){let any=false;for(const k in P.inv)if(k==='nade'){P.inv.nade.mag=Math.min(5,P.inv.nade.mag+1)}else if(k!=='pistol'){P.inv[k].res+=WEAP[k].mag;any=true}msg=any?tr('เติมกระสุนทุกกระบอก'):tr('กล่องกระสุน (ยังไม่มีปืนรอง)');ok=any}
+  else if(p.kind==='med'){if(P.hp>=100)ok=false;else{P.hp=Math.min(100,P.hp+40);msg=tr('ชุดปฐมพยาบาล +40')}}
+  else if(p.kind==='armor'){if(P.ar>=100)ok=false;else{P.ar=Math.min(100,P.ar+50);msg=tr('เสื้อเกราะ +50')}}
+  else if(p.kind==='kit'){P.kit=true;msg=tr('ได้ชุดกู้ระเบิด: กู้เร็วขึ้น 2 เท่า')}
   if(!ok)continue;feed(msg);sTone(660,.08,.18,'triangle',990);world.remove(p.g);G.pk.splice(i,1);
  }
 }
@@ -1047,54 +1137,54 @@ const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%6
 const MIS={
  elim:{
   setup(){const n=Math.min(Math.min(30,Math.round(20*SF())),baseN()+2);scatter(n);G.ex.total=n},
-  update(){if(G.en.filter(e=>!e.dead).length===0)win('ศัตรูถูกกำจัดหมดแล้ว')},
-  hud(){const a=G.en.filter(e=>!e.dead).length;return{o:`กำจัดศัตรู · เหลือ ${a} จาก ${G.ex.total}`,bar:1-a/G.ex.total}},
-  marks(){const a=G.en.filter(e=>!e.dead);return a.length<=3?a.map(e=>({x:e.x,z:e.z,y:2.1,l:'เป้าหมาย',c:'#ff3b4f'})):[]}
+  update(){if(G.en.filter(e=>!e.dead).length===0)win(tr('ศัตรูถูกกำจัดหมดแล้ว'))},
+  hud(){const a=G.en.filter(e=>!e.dead).length;return{o:tr`กำจัดศัตรู · เหลือ ${a} จาก ${G.ex.total}`,bar:1-a/G.ex.total}},
+  marks(){const a=G.en.filter(e=>!e.dead);return a.length<=3?a.map(e=>({x:e.x,z:e.z,y:2.1,l:tr('เป้าหมาย'),c:'#ff3b4f'})):[]}
  },
  defuse:{
   setup(){const s=G.rooms[0];G.ex.site=s;G.ex.bomb=bombMesh(s.x,s.z);decal(s.x+2.2,s.z+2.2,'B','#ff7a1a');G.ex.time=Math.round((70+s.d*2.2)*D.time);G.ex.beep=0;
    const ki=pickTile(Math.floor(s.d*.25),Math.floor(s.d*.6));G.ex.kit=addPickup('kit',cx(ki),cz(ki));
    guards(s,3);scatter(Math.max(3,baseN()-2))},
   update(dt){const x=G.ex;x.time-=dt;x.beep-=dt;if(x.beep<=0){x.beep=clamp(x.time/40,.12,1.1);sTone(2200,.06,.25*distVol(x.site.x,x.site.z)+.04,'square');x.bomb.userData.led.visible=true;setTimeout(()=>{if(x.bomb)x.bomb.userData.led.visible=false},60)}
-   if(x.time<=0){boom(x.site.x,x.site.z,9);flashScreen();lose('ระเบิดทำงานก่อนกู้สำเร็จ')}},
-  interact(){const s=G.ex.site;return near(s,1.9)?{id:'bomb',l:P.kit?'กด E ค้าง: กู้ระเบิด (มีชุดกู้)':'กด E ค้าง: กู้ระเบิด',dur:P.kit?3:6,done(){G.ex.time=999;sTone(1200,.4,.3,'sine',400);win('กู้ระเบิดสำเร็จ')}}:null},
-  hud(){return{o:near(G.ex.site,1.9)?'อยู่ที่ระเบิดแล้ว กด E ค้างไว้ อย่าปล่อย':'หาระเบิดที่จุด B แล้วกู้ให้ทัน'+(P.kit?' · มีชุดกู้':''),t:G.ex.time,bar:null,warn:G.ex.time<20}},
-  marks(){const m=[{x:G.ex.site.x,z:G.ex.site.z,y:1,l:'ระเบิด B',c:'#ff7a1a'}];if(!P.kit&&G.pk.includes(G.ex.kit))m.push({x:G.ex.kit.x,z:G.ex.kit.z,y:1.2,l:'ชุดกู้',c:'#ffc531'});return m}
+   if(x.time<=0){boom(x.site.x,x.site.z,9);flashScreen();lose(tr('ระเบิดทำงานก่อนกู้สำเร็จ'))}},
+  interact(){const s=G.ex.site;return near(s,1.9)?{id:'bomb',l:P.kit?tr('กด E ค้าง: กู้ระเบิด (มีชุดกู้)'):tr('กด E ค้าง: กู้ระเบิด'),dur:P.kit?3:6,done(){G.ex.time=999;sTone(1200,.4,.3,'sine',400);win(tr('กู้ระเบิดสำเร็จ'))}}:null},
+  hud(){return{o:near(G.ex.site,1.9)?tr('อยู่ที่ระเบิดแล้ว กด E ค้างไว้ อย่าปล่อย'):tr('หาระเบิดที่จุด B แล้วกู้ให้ทัน')+(P.kit?tr(' · มีชุดกู้'):''),t:G.ex.time,bar:null,warn:G.ex.time<20}},
+  marks(){const m=[{x:G.ex.site.x,z:G.ex.site.z,y:1,l:tr('ระเบิด B'),c:'#ff7a1a'}];if(!P.kit&&G.pk.includes(G.ex.kit))m.push({x:G.ex.kit.x,z:G.ex.kit.z,y:1.2,l:tr('ชุดกู้'),c:'#ffc531'});return m}
  },
  plant:{
   setup(){const s=G.rooms[0];G.ex.site=s;G.ex.ring=ring(s.x,s.z,4.2,0xff7a1a);decal(s.x,s.z,'A','#ff7a1a');G.ex.time=Math.round((90+s.d*2)*D.time);G.ex.phase='carry';G.ex.def=0;
    guards(s,2);scatter(Math.max(3,baseN()-1))},
   update(dt){const x=G.ex;x.time-=dt;
-   if(x.phase==='carry'){if(x.time<=0)lose('หมดเวลาวางระเบิด');return}
+   if(x.phase==='carry'){if(x.time<=0)lose(tr('หมดเวลาวางระเบิด'));return}
    x.beep-=dt;if(x.beep<=0){x.beep=clamp(x.time/30,.12,1);sTone(2200,.06,.25*distVol(x.bx,x.bz)+.04,'square');x.bomb.userData.led.visible=!x.bomb.userData.led.visible}
    x.rt-=dt;if(x.rt<=0&&x.waves<3){x.rt=10;x.waves++;reinforce(2,x.goal)}
    let best=0;for(const e of G.en)if(!e.dead&&e.onGoal>0)best=Math.max(best,e.onGoal);x.def=best/5;
-   if(best>=5){lose('ศัตรูกู้ระเบิดของคุณได้');return}
-   if(x.time<=0){const d=Math.hypot(x.bx-P.x,x.bz-P.z);boom(x.bx,x.bz,9);world.remove(x.bomb);for(const e of G.en)if(!e.dead&&Math.hypot(e.x-x.bx,e.z-x.bz)<8)damageEnemy(e,999,false);if(d<6)hurt(70*(1-d/8),{x:x.bx,z:x.bz});if(G.state==='play')win('เป้าหมายถูกทำลาย')}},
-  interact(){const x=G.ex;return x.phase==='carry'&&near(x.site,4.2)?{id:'plant',l:'กด E ค้าง: วางระเบิด',dur:3.5,done(){x.phase='armed';x.bx=P.x;x.bz=P.z;x.bomb=bombMesh(P.x,P.z);x.time=40;x.beep=0;x.rt=4;x.waves=0;world.remove(x.ring);
-     x.goal={x:P.x,z:P.z,r:1.4,prio:true,flow:bfs(tIdx(P.x,P.z))};for(const e of G.en)if(!e.dead){e.goal=x.goal;alertE(e)}banner('ระเบิดติดตั้งแล้ว','ป้องกันไว้ 40 วินาที ศัตรูกำลังมากู้');sTone(1000,.3,.25,'square',1500)}}:null},
-  hud(){const x=G.ex;return x.phase==='carry'?{o:near(x.site,4.2)?'อยู่ในจุด A แล้ว กด E ค้างเพื่อวาง':'นำระเบิดไปวางที่จุด A',t:x.time,bar:null}:{o:x.def>0?'ศัตรูกำลังกู้ระเบิด! ยิงมันเร็ว':'ป้องกันระเบิดจนกว่าจะทำงาน',t:x.time,bar:x.def,warn:x.def>0,barc:'#ff3b4f'}},
-  marks(){const x=G.ex;return x.phase==='carry'?[{x:x.site.x,z:x.site.z,y:1,l:'จุด A',c:'#ff7a1a'}]:[{x:x.bx,z:x.bz,y:.8,l:'ระเบิด',c:'#ff7a1a'}]}
+   if(best>=5){lose(tr('ศัตรูกู้ระเบิดของคุณได้'));return}
+   if(x.time<=0){const d=Math.hypot(x.bx-P.x,x.bz-P.z);boom(x.bx,x.bz,9);world.remove(x.bomb);for(const e of G.en)if(!e.dead&&Math.hypot(e.x-x.bx,e.z-x.bz)<8)damageEnemy(e,999,false);if(d<6)hurt(70*(1-d/8),{x:x.bx,z:x.bz});if(G.state==='play')win(tr('เป้าหมายถูกทำลาย'))}},
+  interact(){const x=G.ex;return x.phase==='carry'&&near(x.site,4.2)?{id:'plant',l:tr('กด E ค้าง: วางระเบิด'),dur:3.5,done(){x.phase='armed';x.bx=P.x;x.bz=P.z;x.bomb=bombMesh(P.x,P.z);x.time=40;x.beep=0;x.rt=4;x.waves=0;world.remove(x.ring);
+     x.goal={x:P.x,z:P.z,r:1.4,prio:true,flow:bfs(tIdx(P.x,P.z))};for(const e of G.en)if(!e.dead){e.goal=x.goal;alertE(e)}banner(tr('ระเบิดติดตั้งแล้ว'),tr('ป้องกันไว้ 40 วินาที ศัตรูกำลังมากู้'));sTone(1000,.3,.25,'square',1500)}}:null},
+  hud(){const x=G.ex;return x.phase==='carry'?{o:near(x.site,4.2)?tr('อยู่ในจุด A แล้ว กด E ค้างเพื่อวาง'):tr('นำระเบิดไปวางที่จุด A'),t:x.time,bar:null}:{o:x.def>0?tr('ศัตรูกำลังกู้ระเบิด! ยิงมันเร็ว'):tr('ป้องกันระเบิดจนกว่าจะทำงาน'),t:x.time,bar:x.def,warn:x.def>0,barc:'#ff3b4f'}},
+  marks(){const x=G.ex;return x.phase==='carry'?[{x:x.site.x,z:x.site.z,y:1,l:tr('จุด A'),c:'#ff7a1a'}]:[{x:x.bx,z:x.bz,y:.8,l:tr('ระเบิด'),c:'#ff7a1a'}]}
  },
  hostage:{
   setup(){G.ex.h=[];const rs=G.rooms.slice(0,2);rs.forEach(r=>{const hx=r.x,hz=r.z+.6,seat=hostageSeat(hx,hz);const g=freedHostage();g.position.set(hx,0,hz);g.visible=false;world.add(g);G.ex.h.push({g,seat,x:hx,z:hz,sx:hx,sz:hz,st:'bound'});guards(r,2)});
    G.ex.time=Math.round((150+G.rooms[0].d*3)*D.time);G.ex.saved=0;scatter(Math.max(3,baseN()-2))},
-  update(dt){const x=G.ex;x.time-=dt;if(x.time<=0){lose('หมดเวลา ตัวประกันไม่รอด');return}
+  update(dt){const x=G.ex;x.time-=dt;if(x.time<=0){lose(tr('หมดเวลา ตัวประกันไม่รอด'));return}
    for(const h of x.h){if(h.st==='bound')animSeat(h.seat,dt);if(h.st!=='free')continue;const ox=h.x,oz=h.z,dd=Math.hypot(P.x-h.x,P.z-h.z);if(dd>2.3){const n=dd<4?{x:P.x,z:P.z}:(stepTo(G.pFlow,h.x,h.z)||P);const dx=n.x-h.x,dz=n.z-h.z,l=Math.hypot(dx,dz)||1;moveCirc(h,dx/l*Math.min(l,4.6*dt),dz/l*Math.min(l,4.6*dt),.3);h.g.rotation.y=Math.atan2(dx,dz)}walkCiv(h.g,Math.hypot(h.x-ox,h.z-oz),dt);h.g.position.set(h.x,0,h.z);
-    if(Math.hypot(h.x-G.sx,h.z-G.sz)<4.2){h.st='safe';world.remove(h.g);x.saved++;feed(`ตัวประกันปลอดภัย ${x.saved}/2`);sTone(880,.2,.2,'triangle',1320)}}
-   if(x.saved>=2)win('ช่วยตัวประกันได้ครบ')},
-  interact(){const h=G.ex.h.find(h=>h.st==='bound'&&near(h,1.9));return h?{id:'h'+G.ex.h.indexOf(h),l:'กด E ค้าง: ปลดเชือกตัวประกัน',dur:2,done(){h.st='free';if(h.seat.head)moveCirc(h,0,.42,.3);h.g.position.set(h.x,0,h.z);h.g.visible=true;h.seat.root.remove(h.seat.body);h.seat.ropes.forEach(m=>h.seat.root.remove(m));h.seat.drop.visible=true;feed('ปลดตัวประกันแล้ว พาไปจุดอพยพ');sTone(700,.15,.2,'triangle',1000)}}:null},
-  hud(){const x=G.ex,f=x.h.filter(h=>h.st==='free').length;return{o:`ตัวประกันปลอดภัย ${x.saved}/2`+(f?` · กำลังตามคุณ ${f} คน`:' · หาห้องที่ถูกยึด'),t:x.time,bar:x.saved/2}},
-  marks(){const x=G.ex,m=x.h.filter(h=>h.st==='bound').map(h=>({x:h.x,z:h.z,y:1.6,l:'ตัวประกัน',c:'#39d4c5'}));if(x.h.some(h=>h.st==='free'))m.push({x:G.sx,z:G.sz,y:1,l:'จุดอพยพ',c:'#59e07a'});return m}
+    if(Math.hypot(h.x-G.sx,h.z-G.sz)<4.2){h.st='safe';world.remove(h.g);x.saved++;feed(tr`ตัวประกันปลอดภัย ${x.saved}/2`);sTone(880,.2,.2,'triangle',1320)}}
+   if(x.saved>=2)win(tr('ช่วยตัวประกันได้ครบ'))},
+  interact(){const h=G.ex.h.find(h=>h.st==='bound'&&near(h,1.9));return h?{id:'h'+G.ex.h.indexOf(h),l:tr('กด E ค้าง: ปลดเชือกตัวประกัน'),dur:2,done(){h.st='free';if(h.seat.head)moveCirc(h,0,.42,.3);h.g.position.set(h.x,0,h.z);h.g.visible=true;h.seat.root.remove(h.seat.body);h.seat.ropes.forEach(m=>h.seat.root.remove(m));h.seat.drop.visible=true;feed(tr('ปลดตัวประกันแล้ว พาไปจุดอพยพ'));sTone(700,.15,.2,'triangle',1000)}}:null},
+  hud(){const x=G.ex,f=x.h.filter(h=>h.st==='free').length;return{o:tr`ตัวประกันปลอดภัย ${x.saved}/2`+(f?tr` · กำลังตามคุณ ${f} คน`:tr(' · หาห้องที่ถูกยึด')),t:x.time,bar:x.saved/2}},
+  marks(){const x=G.ex,m=x.h.filter(h=>h.st==='bound').map(h=>({x:h.x,z:h.z,y:1.6,l:tr('ตัวประกัน'),c:'#39d4c5'}));if(x.h.some(h=>h.st==='free'))m.push({x:G.sx,z:G.sz,y:1,l:tr('จุดอพยพ'),c:'#59e07a'});return m}
  },
  intel:{
   setup(){const c=G.dead.concat(G.rooms.map(r=>r.i)).filter(i=>G.dS[i]>G.maxD*.35).sort((a,b)=>G.dS[b]-G.dS[a]);const pick=[];for(const i of c){if(pick.every(j=>Math.hypot(cx(i)-cx(j),cz(i)-cz(j))>T*5))pick.push(i);if(pick.length===3)break}while(pick.length<3)pick.push(pickTile(8,999));
    G.ex.t=pick.map(i=>{G.used.add(i);const m=termMesh(cx(i),cz(i));return{x:cx(i),z:cz(i),m,done:false}});G.ex.phase='hack';scatter(baseN());pick.forEach(i=>spawnEnemy('grunt',i))},
-  update(dt){const x=G.ex;if(x.phase==='escape'){x.time-=dt;if(x.time<=0){lose('ล็อกดาวน์ก่อนหนีออก');return}if(near({x:G.sx,z:G.sz},4.2))win('หนีออกพร้อมข้อมูล')}},
-  interact(){const t=G.ex.t.find(t=>!t.done&&near(t,1.9));return t?{id:'t'+G.ex.t.indexOf(t),l:'กด E ค้าง: แฮ็กเทอร์มินัล',dur:2.5,done(){t.done=true;t.m.userData.scr.material.color.setHex(0x59e07a);const n=G.ex.t.filter(t=>t.done).length;feed(`ดาวน์โหลดข้อมูล ${n}/3`);sTone(990,.15,.2,'square',1480);
-    if(n===3){G.ex.phase='escape';G.ex.time=Math.round((35+G.pFlow[G.startI]*1.4)*D.time);banner('สัญญาณเตือนดัง!','หนีไปจุดอพยพก่อนล็อกดาวน์');for(const e of G.en)alertE(e);reinforce(Math.round(4*D.cnt));for(let k=0;k<3;k++)setTimeout(()=>sTone(700,.35,.15,'sawtooth',1100),k*450)}}}:null},
-  hud(){const x=G.ex,n=x.t.filter(t=>t.done).length;return x.phase==='hack'?{o:`แฮ็กเทอร์มินัล ${n}/3`,bar:n/3}:{o:'หนีไปจุดอพยพ (วงสีเขียวจุดเริ่ม)',t:x.time,bar:1,warn:x.time<15}},
-  marks(){const x=G.ex;return x.phase==='hack'?x.t.filter(t=>!t.done).map(t=>({x:t.x,z:t.z,y:1.6,l:'เทอร์มินัล',c:'#39d4c5'})):[{x:G.sx,z:G.sz,y:1,l:'จุดอพยพ',c:'#59e07a'}]}
+  update(dt){const x=G.ex;if(x.phase==='escape'){x.time-=dt;if(x.time<=0){lose(tr('ล็อกดาวน์ก่อนหนีออก'));return}if(near({x:G.sx,z:G.sz},4.2))win(tr('หนีออกพร้อมข้อมูล'))}},
+  interact(){const t=G.ex.t.find(t=>!t.done&&near(t,1.9));return t?{id:'t'+G.ex.t.indexOf(t),l:tr('กด E ค้าง: แฮ็กเทอร์มินัล'),dur:2.5,done(){t.done=true;t.m.userData.scr.material.color.setHex(0x59e07a);const n=G.ex.t.filter(t=>t.done).length;feed(tr`ดาวน์โหลดข้อมูล ${n}/3`);sTone(990,.15,.2,'square',1480);
+    if(n===3){G.ex.phase='escape';G.ex.time=Math.round((35+G.pFlow[G.startI]*1.4)*D.time);banner(tr('สัญญาณเตือนดัง!'),tr('หนีไปจุดอพยพก่อนล็อกดาวน์'));for(const e of G.en)alertE(e);reinforce(Math.round(4*D.cnt));for(let k=0;k<3;k++)setTimeout(()=>sTone(700,.35,.15,'sawtooth',1100),k*450)}}}:null},
+  hud(){const x=G.ex,n=x.t.filter(t=>t.done).length;return x.phase==='hack'?{o:tr`แฮ็กเทอร์มินัล ${n}/3`,bar:n/3}:{o:tr('หนีไปจุดอพยพ (วงสีเขียวจุดเริ่ม)'),t:x.time,bar:1,warn:x.time<15}},
+  marks(){const x=G.ex;return x.phase==='hack'?x.t.filter(t=>!t.done).map(t=>({x:t.x,z:t.z,y:1.6,l:tr('เทอร์มินัล'),c:'#39d4c5'})):[{x:G.sx,z:G.sz,y:1,l:tr('จุดอพยพ'),c:'#59e07a'}]}
  },
  vip:{
   setup(){const dst=G.rooms[0];G.ex.dst=dst;ring(dst.x,dst.z,4.2,0x59e07a);decal(dst.x,dst.z+2.4,'VIP','#59e07a');G.ex.dFlow=bfs(dst.i);
@@ -1108,10 +1198,10 @@ const MIS={
    walkCiv(v.g,Math.hypot(v.x-ox,v.z-oz),dt);v.g.position.set(v.x,0,v.z);v.g.rotation.y=v.ang;
    if(near(v,2.4)&&(keys.KeyE||touchUse)&&v.hp<200&&P.hp>10){const amt=Math.min(30*dt,P.hp-10,200-v.hp);P.hp-=amt;v.hp+=amt;v.hp=Math.min(200,v.hp);x.tick=(x.tick||0)+dt;if(x.tick>.25){x.tick=0;sTone(520,.05,.06,'sine',700)}}
    if(G.useId==='heal')$('usebar').style.width=v.hp/2+'%';
-   if(Math.hypot(v.x-x.dst.x,v.z-x.dst.z)<3.2)win('VIP ถึงจุดหมายอย่างปลอดภัย')},
-  interact(){const v=G.vip;return v&&v.hp>0&&near(v,2.4)?{id:'heal',l:v.hp>=200?'VIP เลือดเต็มแล้ว':P.hp<=10?'เลือดคุณเหลือน้อยเกินไป หาชุดปฐมพยาบาลก่อน':`กด E ค้าง: ถ่ายเลือดให้ VIP (${Math.ceil(v.hp)}/200)`,dur:1e9,done(){}}:null},
-  hud(){const v=G.vip;return{o:`VIP ${Math.ceil(Math.max(0,v.hp))}/200 · `+(v.wait?'VIP หยุดรอ กลับไปหาเขา':near(v,2.4)?'กด E ค้างเพื่อถ่ายเลือด':'คุ้มกัน VIP ไปจุดหมาย'),bar:Math.max(0,v.hp)/200,barc:v.hp<60?'#ff3b4f':'#59e07a',warn:v.hp<60||v.wait}},
-  marks(){const v=G.vip,x=G.ex;return[{x:v.x,z:v.z,y:2.2,l:`VIP ${Math.ceil(Math.max(0,v.hp))}`,c:v.hp<60?'#ff3b4f':'#ffc531'},{x:x.dst.x,z:x.dst.z,y:1,l:'จุดหมาย',c:'#59e07a'}]}
+   if(Math.hypot(v.x-x.dst.x,v.z-x.dst.z)<3.2)win(tr('VIP ถึงจุดหมายอย่างปลอดภัย'))},
+  interact(){const v=G.vip;return v&&v.hp>0&&near(v,2.4)?{id:'heal',l:v.hp>=200?tr('VIP เลือดเต็มแล้ว'):P.hp<=10?tr('เลือดคุณเหลือน้อยเกินไป หาชุดปฐมพยาบาลก่อน'):tr`กด E ค้าง: ถ่ายเลือดให้ VIP (${Math.ceil(v.hp)}/200)`,dur:1e9,done(){}}:null},
+  hud(){const v=G.vip;return{o:`VIP ${Math.ceil(Math.max(0,v.hp))}/200 · `+(v.wait?tr('VIP หยุดรอ กลับไปหาเขา'):near(v,2.4)?tr('กด E ค้างเพื่อถ่ายเลือด'):tr('คุ้มกัน VIP ไปจุดหมาย')),bar:Math.max(0,v.hp)/200,barc:v.hp<60?'#ff3b4f':'#59e07a',warn:v.hp<60||v.wait}},
+  marks(){const v=G.vip,x=G.ex;return[{x:v.x,z:v.z,y:2.2,l:`VIP ${Math.ceil(Math.max(0,v.hp))}`,c:v.hp<60?'#ff3b4f':'#ffc531'},{x:x.dst.x,z:x.dst.z,y:1,l:tr('จุดหมาย'),c:'#59e07a'}]}
  }
 };
 
@@ -1123,12 +1213,12 @@ const mini=$('minic'),mx=mini.getContext('2d');
 const wpPool=[];
 function drawHud(){
  const w=WEAP[P.cur],iv=P.inv[P.cur];
- $('wname').textContent=P.rl>0?'กำลังรีโหลด…':w.n;
- $('ammo').innerHTML=w.nade?`${iv.mag} <small>ลูก</small>`:`${iv.mag} <small>/ ${iv.res<0?'∞':iv.res}</small>`;$('scope').hidden=!(P.zoom&&camera.fov<40);
+ $('wname').textContent=P.rl>0?tr('กำลังรีโหลด…'):tr(w.n);
+ $('ammo').innerHTML=w.nade?tr`${iv.mag} <small>ลูก</small>`:`${iv.mag} <small>/ ${iv.res<0?'∞':iv.res}</small>`;$('scope').hidden=!(P.zoom&&camera.fov<40);
  $('slots').innerHTML=WORDER.map(k=>`<span class="${P.inv[k]?'own':''} ${k===P.cur?'cur':''}">${WEAP[k].slot}</span>`).join('');
  $('hpb').firstElementChild.style.width=P.hp+'%';$('hpv').textContent=Math.ceil(P.hp);
  $('arb').firstElementChild.style.width=P.ar+'%';$('arv').textContent=Math.ceil(P.ar);
- const h=MIS[G.mid].hud();$('mname').textContent=MDEF[G.mid].n+(camp.on?` · ด่าน ${camp.i+1+camp.loop*6}`:'');
+ const h=MIS[G.mid].hud();$('mname').textContent=tr(MDEF[G.mid].n)+(camp.on?tr` · ด่าน ${camp.i+1+camp.loop*6}`:'');
  $('mobj').textContent=h.o;$('mobj').style.color=h.warn?'#ff8a8a':'';
  $('mtime').textContent=h.t!=null&&h.t<900?mmss(h.t):'';$('mtime').style.color=h.t!=null&&h.t<15?'#ff3b4f':'';
  $('mbarw').hidden=h.bar==null;if(h.bar!=null){$('mbar').style.width=clamp(h.bar,0,1)*100+'%';$('mbar').style.background=h.barc||''}
@@ -1139,18 +1229,18 @@ function drawHud(){
   v.set(m.x,m.y,m.z).project(camera);let x=v.x,y=v.y;const beh=v.z>1;if(beh){x=-x;y=-y}
   let sx=(x*.5+.5)*vw,sy=(-y*.5+.5)*vh;const off=beh||sx<30||sx>vw-30||sy<60||sy>vh-60;
   if(off){const ax=sx-vw/2,ay=sy-vh/2,k=Math.min((vw/2-40)/Math.abs(ax||1e-3),(vh/2-70)/Math.abs(ay||1e-3));if(beh||k<1){sx=vw/2+ax*Math.min(k,beh?k:1);sy=vh/2+ay*Math.min(k,beh?k:1)}}
-  el.style.left=sx+'px';el.style.top=sy+'px';el.style.color=m.c;el.textContent=`${m.l} ${Math.round(Math.hypot(m.x-P.x,m.z-P.z))}ม.`});
+  el.style.left=sx+'px';el.style.top=sy+'px';el.style.color=m.c;el.textContent=tr`${m.l} ${Math.round(Math.hypot(m.x-P.x,m.z-P.z))}ม.`});
  for(let i=ms.length;i<wpPool.length;i++)wpPool[i].hidden=true;
  // minimap
  const W=G.W,H=G.H,S=mini.width,c=S/Math.max(W,H);
  mx.fillStyle='#06080b';mx.fillRect(0,0,S,S);
- for(let i=0;i<W*H;i++){if(!G.seen[i])continue;const x=i%W,z=(i/W)|0;mx.fillStyle=G.g[i]?'#4a525c':'#1c242c';mx.fillRect(x*c,z*c,c+.5,c+.5)}
+ for(let i=0;i<W*H;i++){if(!DBG.map&&!G.seen[i])continue;const x=i%W,z=(i/W)|0;mx.fillStyle=G.g[i]?'#4a525c':'#1c242c';mx.fillRect(x*c,z*c,c+.5,c+.5)}
  const dot=(x,z,col,r)=>{mx.fillStyle=col;mx.beginPath();mx.arc(x/T*c,z/T*c,r,0,7);mx.fill()};
  dot(G.sx,G.sz,'#59e07a',3);
- for(const p of G.pk)if(G.seen[tIdx(p.x,p.z)])dot(p.x,p.z,'#ffc531',1.8);
+ for(const p of G.pk)if(DBG.map||G.seen[tIdx(p.x,p.z)])dot(p.x,p.z,'#ffc531',1.8);
  for(const m of ms)dot(m.x,m.z,m.c,3.2);
- mx.fillStyle='#6b7350';for(const k of G.crates)if(G.seen[tIdx(k.x,k.z)])mx.fillRect((k.x-k.hw)/T*c,(k.z-k.hw)/T*c,k.hw*2/T*c,k.hw*2/T*c);
- for(const e of G.en)if(!e.dead&&G.t-e.seen<1.5)dot(e.x,e.z,'#ff3b4f',2.6);
+ mx.fillStyle='#6b7350';for(const k of G.crates)if(DBG.map||G.seen[tIdx(k.x,k.z)])mx.fillRect((k.x-k.hw)/T*c,(k.z-k.hw)/T*c,k.hw*2/T*c,k.hw*2/T*c);
+ for(const e of G.en)if(!e.dead&&(DBG.map||G.t-e.seen<1.5))dot(e.x,e.z,'#ff3b4f',2.6);
  const px=P.x/T*c,pz=P.z/T*c,a=Math.atan2(-Math.cos(P.yaw),-Math.sin(P.yaw));
  mx.save();mx.translate(px,pz);mx.rotate(a);mx.fillStyle='#fff';mx.beginPath();mx.moveTo(6,0);mx.lineTo(-4,-4);mx.lineTo(-2,0);mx.lineTo(-4,4);mx.fill();mx.restore();
 }
@@ -1161,19 +1251,19 @@ function startLevel(mid,lvl,seed){
  buildLevel(mid,lvl,seed,false);G.seed=seed;
  G.pFlow=bfs(tIdx(P.x,P.z));G.pTile=-1;G.nades=[];G.rockets=[];G.cap=G.en.length;if(G.mid!=='vip')G.vip=null;G.respT=15;P.zoom=false;camera.fov=74;camera.updateProjectionMatrix();
  mode='play';$('menu').hidden=true;$('end').hidden=true;$('pause').hidden=true;$('hud').hidden=false;$('touch').hidden=!isTouch;
- banner(MDEF[mid].n,MDEF[mid].d);
+ banner(tr(MDEF[mid].n),tr(MDEF[mid].d));
  if(!isTouch)tryLock();
 }
 function win(msg){if(G.state!=='play')return;G.state='won';sTone(660,.2,.25,'triangle',990);setTimeout(()=>sTone(990,.4,.25,'triangle',1320),200);endAfter(true,msg)}
-function lose(msg){if(G.state!=='play')return;G.state='lost';sTone(300,.6,.3,'sawtooth',80);endAfter(false,msg)}
+function lose(msg){if(G.state!=='play')return;if(DBG.god&&G.vip&&G.vip.hp<=0){G.vip.hp=200;G.vip.g.rotation.x=0;return}G.state='lost';sTone(300,.6,.3,'sawtooth',80);endAfter(false,msg)}
 function endAfter(ok,msg){setTimeout(()=>{if(!G||mode!=='play'&&mode!=='paused')return;mode='end';try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}showEnd(ok,msg)},1300)}
 function showEnd(ok,msg){
  $('touch').hidden=true;$('pause').hidden=true;
- $('etitle').textContent=ok?'ภารกิจสำเร็จ':'ภารกิจล้มเหลว';$('etitle').style.color=ok?'#59e07a':'#ff3b4f';
- let sub=msg;if(ok&&camp.on&&camp.i===CAMPAIGN.length-1)sub+=' · จบแคมเปญ! รอบถัดไปศัตรูจะดุขึ้น';$('esub').textContent=sub;
+ $('etitle').textContent=ok?tr('ภารกิจสำเร็จ'):tr('ภารกิจล้มเหลว');$('etitle').style.color=ok?'#59e07a':'#ff3b4f';
+ let sub=msg;if(ok&&camp.on&&camp.i===CAMPAIGN.length-1)sub+=tr(' · จบแคมเปญ! รอบถัดไปศัตรูจะดุขึ้น');$('esub').textContent=sub;
  const acc=P.shots?Math.round(P.hits/P.shots*100):0;
- $('estats').innerHTML=[['กำจัด',P.kills],['เฮดช็อต',P.heads],['แม่นยำ',acc+'%'],['เวลา',mmss(G.t)]].map(([a,b])=>`<div><b>${b}</b>${a}</div>`).join('');
- const bt=[];if(ok&&camp.on)bt.push(['next','ด่านถัดไป']);bt.push(['retry',ok?'เล่นซ้ำ':'ลองใหม่']);bt.push(['menu','เมนู']);
+ $('estats').innerHTML=[[tr('กำจัด'),P.kills],[tr('เฮดช็อต'),P.heads],[tr('แม่นยำ'),acc+'%'],[tr('เวลา'),mmss(G.t)]].map(([a,b])=>`<div><b>${b}</b>${a}</div>`).join('');
+ const bt=[];if(ok&&camp.on)bt.push(['next',tr('ด่านถัดไป')]);bt.push(['retry',ok?tr('เล่นซ้ำ'):tr('ลองใหม่')]);bt.push(['menu',tr('เมนู')]);
  $('ebtns').innerHTML=bt.map(([k,t],i)=>`<button class="btn ${i?'ghost':''}" data-k="${k}">${t}</button>`).join('');
  if(ok&&camp.on)carry=JSON.parse(JSON.stringify(P.inv));
  $('end').hidden=false;
@@ -1183,19 +1273,22 @@ $('ebtns').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;
  else if(k==='retry'){carry=levelInv?JSON.parse(levelInv):null;startLevel(G.mid,G.lvl,G.seed)}
  else toMenu()});
 function playCamp(){startLevel(CAMPAIGN[camp.i],camp.i+camp.loop*6,(Math.random()*1e9)|0)}
-function toMenu(){mode='menu';try{document.exitPointerLock()}catch(e){}$('hud').hidden=true;$('touch').hidden=true;$('end').hidden=true;$('pause').hidden=true;$('menu').hidden=false;$('bcamp').textContent=camp.on&&(camp.i||camp.loop)?`เล่นแคมเปญต่อ · ด่าน ${camp.i+1+camp.loop*6}`:'เริ่มแคมเปญ 6 ด่าน';demo()}
+function toMenu(){mode='menu';try{document.exitPointerLock()}catch(e){}$('hud').hidden=true;$('touch').hidden=true;$('end').hidden=true;$('pause').hidden=true;$('menu').hidden=false;dbgPanel();campLbl();demo()}
+function campLbl(){$('bcamp').textContent=camp.on&&(camp.i||camp.loop)?tr`เล่นแคมเปญต่อ · ด่าน ${camp.i+1+camp.loop*6}`:tr('เริ่มแคมเปญ 6 ด่าน')}
 function demo(){buildLevel(['elim','vip','defuse'][Math.floor(Math.random()*3)],Math.floor(Math.random()*4),(Math.random()*1e9)|0,true);G.cam={i:G.startI,yaw:0,t:0};for(let k=0;k<6;k++){const i=G.open[Math.floor(Math.random()*G.open.length)];spawnEnemy(rndType(),i)}P={x:G.sx,z:G.sz,yaw:0,pitch:0}}
-function pause(){if(mode!=='play')return;mode='paused';$('pause').hidden=false;$('ptxt').textContent=fallback||isTouch?'กดเล่นต่อเพื่อกลับเข้าสนาม':'คลิกเล่นต่อเพื่อล็อกเมาส์อีกครั้ง'}
+function pause(){if(mode!=='play')return;mode='paused';$('pause').hidden=false;pauseLbl();dbgPanel()}
+function pauseLbl(){$('ptxt').textContent=fallback||isTouch?tr('กดเล่นต่อเพื่อกลับเข้าสนาม'):tr('คลิกเล่นต่อเพื่อล็อกเมาส์อีกครั้ง')}
 $('bres').onclick=()=>{audioInit();mode='play';$('pause').hidden=true;if(!isTouch&&!fallback)tryLock()};
 $('bpmenu').onclick=toMenu;
 
 /* ---------------- menu ---------------- */
-$('cards').innerHTML=Object.entries(MDEF).map(([k,m])=>`<button class="card" data-m="${k}"><svg viewBox="0 0 24 24">${m.ic}</svg><b>${m.n}<small>${m.en}</small></b><span>${m.d}</span><i>${m.tag}</i></button>`).join('');
+function drawCards(){$('cards').innerHTML=Object.entries(MDEF).map(([k,m])=>`<button class="card" data-m="${k}"><svg viewBox="0 0 24 24">${m.ic}</svg><b>${tr(m.n)}${lang==='th'?`<small>${m.en}</small>`:''}</b><span>${tr(m.d)}</span><i>${tr(m.tag)}</i></button>`).join('')}
 $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;audioInit();camp.on=false;carry=null;D=DIFF[diff];startLevel(c.dataset.m,1,(Math.random()*1e9)|0)});
 $('bcamp').onclick=()=>{audioInit();if(!(camp.on&&(camp.i||camp.loop))){camp.i=0;camp.loop=0;carry=null}camp.on=true;D={...DIFF[diff]};playCamp()};
+let gfxM='';function gfxMsg(m){gfxM=m;$('gfxst').textContent=m?tr(m):''}
 function setGfx(on){HQ=on;try{localStorage.setItem('mazeops.gfx',on?'1':'0')}catch(e){}[...$('gfx').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.g==='1')===on));
- if(GUNS)useGuns();if(!on){$('gfxst').textContent='';if(mode==='menu')demo();return}
- if(!HQM||!GUNS||!CIV)$('gfxst').textContent='กำลังโหลดโมเดลตัวละครและปืน…';loadHQ(ok=>{$('gfxst').textContent=ok?'':'โหลดโมเดลไม่ได้ ใช้แบบเบาแทน';if(ok){upgradeEnemies();upgradePeople()}})}
+ if(GUNS)useGuns();if(!on){gfxMsg('');if(mode==='menu')demo();return}
+ if(!HQM||!GUNS||!CIV)gfxMsg('กำลังโหลดโมเดลตัวละครและปืน…');loadHQ(ok=>{gfxMsg(ok?'':'โหลดโมเดลไม่ได้ ใช้แบบเบาแทน');if(ok){upgradeEnemies();upgradePeople()}})}
 $('gfx').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setGfx(b.dataset.g==='1')});
 $('fxq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FX=canFX&&b.dataset.f==='1';try{localStorage.setItem('mazeops.fx',FX?'1':'0')}catch(_){}[...$('fxq').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.f==='1')===FX));try{sessionStorage.setItem('mazeops.resume',JSON.stringify({diff,camp:{...camp},carry}))}catch(_){}location.reload()});
 [...$('fxq').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.f==='1')===FX));
@@ -1205,11 +1298,11 @@ $('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 
 /* ---------------- input ---------------- */
 const keys={};let mouseDown=false,locked=false,fallback=false,touchFire=false,touchUse=false,touchJump=false,touchCrouch=false;const tMove={x:0,y:0};
-addEventListener('keydown',e=>{keys[e.code]=true;if(mode==='play'&&P&&G&&!G.demo){if(/^Digit[1-7]$/.test(e.code))setWeapon(WORDER[+e.code[5]-1]);if(e.code==='KeyG'&&P.inv.nade&&P.inv.nade.mag>0&&P.cool<=0&&P.rl<=0){P.inv.nade.mag--;P.cool=.6;throwNade();if(!P.inv.nade.mag&&P.cur==='nade')cycle(-1)}if(e.code==='KeyR')reload();if(e.code==='KeyQ'){if(P.lastW&&P.inv[P.lastW])setWeapon(P.lastW);else cycle(1)}if((e.code==='Escape'||e.code==='KeyP')&&(fallback||isTouch))pause()}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&mode==='play')e.preventDefault()});
+addEventListener('keydown',e=>{keys[e.code]=true;if(mode==='play'&&P&&G&&!G.demo){if(/^Digit[1-7]$/.test(e.code))setWeapon(WORDER[+e.code[5]-1]);if(e.code==='KeyG'&&P.inv.nade&&P.inv.nade.mag>0&&P.cool<=0&&P.rl<=0){if(!DBG.ammo)P.inv.nade.mag--;P.cool=.6;throwNade();if(!P.inv.nade.mag&&P.cur==='nade')cycle(-1)}if(e.code==='KeyR')reload();if(e.code==='Backquote'&&DBG.on){pause();try{document.exitPointerLock()}catch(_){}}if(e.code==='KeyQ'){if(P.lastW&&P.inv[P.lastW])setWeapon(P.lastW);else cycle(1)}if((e.code==='Escape'||e.code==='KeyP')&&(fallback||isTouch))pause()}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&mode==='play')e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseDown=false;if(mode==='play'&&(fallback||isTouch))pause()});
 function look(dx,dy,s){if(!P)return;P.yaw-=dx*s;P.pitch=clamp(P.pitch-dy*s,-1.35,1.35)}
-function goFallback(){if(fallback)return;fallback=true;const h=$('hint');h.hidden=false;h.textContent='ล็อกเมาส์ไม่ได้ในหน้านี้: ลากเมาส์ (กดค้าง) เพื่อหัน หรือใช้ลูกศร ← → · คลิกซ้ายยิง';setTimeout(()=>h.hidden=true,7000)}
+function goFallback(){if(fallback)return;fallback=true;const h=$('hint');h.hidden=false;h.textContent=tr('ล็อกเมาส์ไม่ได้ในหน้านี้: ลากเมาส์ (กดค้าง) เพื่อหัน หรือใช้ลูกศร ← → · คลิกซ้ายยิง');setTimeout(()=>h.hidden=true,7000)}
 function tryLock(){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(goFallback)}catch(e){goFallback()}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&mode==='play'&&!fallback&&G&&G.state==='play')pause()});
 document.addEventListener('pointerlockerror',goFallback);
@@ -1253,7 +1346,7 @@ function update(dt){
  P.zoom=P.cur==='sniper'&&(P.zoomT||keys.KeyZ)&&P.rl<=0;$('tzoom').hidden=P.cur!=='sniper';const spd=holding?0:(sprint&&!P.zoom?7.6:5.2)*(P.crouch?.5:1)*(WEAP[P.cur].heavy?.82:1)*(P.zoom?.5:1);
  const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
  const a=1-Math.exp(-dt*12);P.vx+=((fx*mzv+rx*mxv)*spd-P.vx)*a;P.vz+=((fz*mzv+rz*mxv)*spd-P.vz)*a;
- moveCirc(P,P.vx*dt,P.vz*dt,PR,P.y);
+ if(DBG.clip){P.x=clamp(P.x+P.vx*dt,T,(G.W-1)*T);P.z=clamp(P.z+P.vz*dt,T,(G.H-1)*T)}else moveCirc(P,P.vx*dt,P.vz*dt,PR,P.y);
  const gnd=groundAt(P.x,P.z,PR*.6);
  if((keys.Space||touchJump)&&!P.air&&!holding&&!crouchKey){P.vy=6.3;sTone(180,.06,.06,'sine')}touchJump=false;
  P.vy-=17*dt;P.y+=P.vy*dt;if(P.y<=gnd){if(P.vy<-7)sNoise(380,.08,.15);P.y=gnd;P.vy=0}
@@ -1272,8 +1365,8 @@ function update(dt){
   if(holding){G.useP+=dt/it.dur;if(Math.floor(G.useP*8)!==Math.floor((G.useP-dt/it.dur)*8))sTone(1400,.03,.08,'square');if(G.useP>=1){G.useP=0;it.done()}}else G.useP=0;
   $('usebar').style.width=clamp(G.useP,0,1)*100+'%'}else{u.hidden=true;G.useP=0}
  updPickups(dt);updEnemies(dt);updNades(dt);updRockets(dt);
- if(G.state==='play'&&G.mid!=='elim'){G.respT-=dt;if(G.respT<=0){G.respT=Math.max(9,18-G.lvl)*(.8+RAND()*.4);if(G.en.filter(e=>!e.dead).length<G.cap)respawn()}}
- if(G.state==='play')MIS[G.mid].update(dt);
+ if(G.state==='play'&&G.mid!=='elim'&&!DBG.freeze){G.respT-=dt;if(G.respT<=0){G.respT=Math.max(9,18-G.lvl)*(.8+RAND()*.4);if(G.en.filter(e=>!e.dead).length<G.cap)respawn()}}
+ if(G.state==='play'){const t0=G.ex.time;MIS[G.mid].update(dt);if(DBG.time&&G.ex.time<t0)G.ex.time=t0}
  if(banT>0){banT-=dt;if(banT<=0)$('banner').classList.remove('on')}
  placeCam(dt);drawHud();
 }
@@ -1303,7 +1396,7 @@ function demoUpdate(dt){
 let last=performance.now();
 function frame(now){
  requestAnimationFrame(frame);
- const dt=Math.min(.05,(now-last)/1000);last=now;
+ dbgTick(now-last);const dt=Math.min(.05,(now-last)/1000);last=now;
  if(G){if(mode==='play')update(dt);else if(mode==='menu'&&G.demo)demoUpdate(dt);else if(mode==='end'&&!G.demo){placeCam(dt)}if(mode!=='paused')updFx(dt)}
  const vmOn=G&&!G.demo&&mode!=='menu';updDust(dt);
  if(G&&G.lamps&&G.lamps.length>1){const l=G.lamps[G.lamps.length-1];l.intensity=Math.sin(now*.013)>.97||Math.random()<.01?.2:1.6}
@@ -1312,14 +1405,52 @@ function frame(now){
  else{renderer.clear();renderer.render(scene,camera);if(vmOn){renderer.clearDepth();renderer.render(vmScene,vmCam)}}
 }
 
+/* ---------------- debug mode ----------------
+   opened or closed by pressing the flags in this order; the panel shows in the menu and while paused */
+const FLAGCODE='nl th de th nl th de th',DBT={god:'อมตะ',ammo:'กระสุนไม่หมด',freeze:'หยุดศัตรู',map:'เห็นแผนที่ทั้งหมด',time:'หยุดเวลาภารกิจ',clip:'เดินทะลุกำแพง'};
+const DBA={guns:'ปืนครบทุกแบบ',heal:'เลือดและเกราะเต็ม',goal:'ไปที่เป้าหมาย',kill:'กำจัดศัตรูทั้งหมด',win:'ชนะภารกิจทันที'};
+let flagSeq=[];
+function flagCode(l){flagSeq=[...flagSeq,l].slice(-8);if(flagSeq.join(' ')!==FLAGCODE)return;flagSeq=[];dbgSet(!DBG.on);audioInit();sTone(DBG.on?660:440,.15,.2,'square',DBG.on?1320:220)}
+function dbgSet(on){DBG.on=on;if(!on){if(DBG.clip)dbgUnstick();for(const k in DBT)DBG[k]=false}dbgSave();dbgPanel()}
+function dbgSave(){try{sessionStorage.setItem('mazeops.debug',JSON.stringify(DBG))}catch(e){}}
+/* out of a wall and back to the nearest free tile */
+function dbgUnstick(){if(!G||G.demo||!blockedC(P.x,P.z,PR,P.y))return;let b=G.open[0],bd=1e9;for(const i of G.open){const d=Math.hypot(cx(i)-P.x,cz(i)-P.z);if(d<bd&&!blockedC(cx(i),cz(i),PR,0)){bd=d;b=i}}P.x=cx(b);P.z=cz(b);P.y=0}
+function dbgPanel(){
+ $('dbgMenu').innerHTML=$('dbgPause').innerHTML='';$('dbgHud').hidden=!DBG.on;if(!DBG.on)return;
+ const live=mode==='paused'&&G&&!G.demo&&G.state==='play',host=$(mode==='paused'?'dbgPause':'dbgMenu'),btn=(a,k,t,x='')=>`<button data-${a}="${k}" ${x}>${tr(t)}</button>`;
+ host.innerHTML=`<div class="dbg"><h4>DEBUG MODE ${btn('x','off','ปิด debug mode')}</h4>
+ <div class="g"><span>${tr('เริ่มภารกิจ (ด่าน · ซีดแผนที่ เว้นว่างได้)')}</span><select id="dbM" aria-label="${tr('ภารกิจ')}">${Object.entries(MDEF).map(([k,m])=>`<option value="${k}" ${k===(DBG.mid||'elim')?'selected':''}>${tr(m.n)}</option>`).join('')}</select><input id="dbL" type="number" min="1" max="60" value="${DBG.lvl||1}" aria-label="${tr('ด่าน')}"><input id="dbS" class="sd" inputmode="numeric" value="${DBG.seed||''}" placeholder="${tr('ซีดแผนที่')}" aria-label="${tr('ซีดแผนที่')}">${btn('x','go','เริ่ม')}</div>
+ <div class="g"><span>${tr('เปิด/ปิด')}</span>${Object.entries(DBT).map(([k,t])=>btn('t',k,t,`aria-pressed="${!!DBG[k]}"`)).join('')}</div>
+ <div class="g"><span>${tr('คำสั่ง (ใช้ได้ระหว่างเล่น กดพักเกมก่อน)')}</span>${Object.entries(DBA).map(([k,t])=>btn('a',k,t,live?'':'disabled')).join('')}</div>
+ <div class="g"><span>${tr('เสกศัตรู')}</span>${Object.entries(ETYPE).map(([k,d])=>btn('e',k,d.n,live?'':'disabled')).join('')}</div>
+ <div class="g"><span id="dbMsg" role="status"></span></div></div>`}
+function dbgClick(e){
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset,say=()=>{const m=$('dbMsg');if(m)m.textContent=tr`เสร็จแล้ว: ${b.textContent}`};
+ if(d.x==='off')return dbgSet(false);
+ if(d.t){DBG[d.t]=!DBG[d.t];if(d.t==='clip'&&!DBG.clip)dbgUnstick();b.setAttribute('aria-pressed',DBG[d.t]);dbgSave();return}
+ if(d.x==='go'){DBG.mid=$('dbM').value;DBG.lvl=clamp(Math.round(+$('dbL').value)||1,1,60);const sd=parseInt($('dbS').value,10);DBG.seed=sd>0?sd:0;dbgSave();audioInit();camp.on=false;carry=null;D=DIFF[diff];return startLevel(DBG.mid,DBG.lvl-1,DBG.seed||(Math.random()*1e9)|0)}
+ if(mode!=='paused'||!G||G.state!=='play')return;
+ if(d.e){const near=G.open.filter(i=>G.pFlow[i]>=2&&G.pFlow[i]<=6),c=near.length?near:G.open;if(G.en.length<60)spawnEnemy(d.e,c[Math.floor(Math.random()*c.length)]);return say()}
+ if(d.a==='guns')for(const k of WORDER)P.inv[k]=k==='pistol'?P.inv[k]:{mag:WEAP[k].mag,res:k==='nade'?0:WEAP[k].mag*6};
+ if(d.a==='heal'){P.hp=P.ar=100;if(G.vip)G.vip.hp=200}
+ if(d.a==='goal'){const m=MIS[G.mid].marks()[0]||G.en.find(e=>!e.dead);if(m){const p=[[0,1.2],[1.2,0],[-1.2,0],[0,-1.2],[0,0]].find(([a,c])=>!blockedC(m.x+a,m.z+c,PR,0));if(p){P.x=m.x+p[0];P.z=m.z+p[1];P.y=0;P.vx=P.vz=0;P.yaw=Math.atan2(p[0],p[1])}}}
+ if(d.a==='kill')for(const e of[...G.en])if(!e.dead)damageEnemy(e,1e6,false);
+ if(d.a==='win'){win(tr('ผ่านด้วย debug mode'));dbgPanel()}
+ say()}
+$('dbgMenu').addEventListener('click',dbgClick);$('dbgPause').addEventListener('click',dbgClick);
+let dbN=0,dbMs=0;
+function dbgTick(ms){
+ if(!DBG.on)return;dbN++;dbMs+=ms;if(dbMs<400)return;const f=Math.round(dbN*1000/dbMs),t=(dbMs/dbN).toFixed(1);dbN=dbMs=0;if(mode!=='play'||!G)return;
+ $('dbgHud').textContent=`FPS ${f} · ${t} ms\n${tr(MDEF[G.mid].n)} · ${tr('ด่าน')} ${G.lvl+1} · seed ${G.seed}\n${tr`ศัตรู ${G.en.filter(e=>!e.dead).length}`} · x ${P.x.toFixed(1)} z ${P.z.toFixed(1)}\n${isTouch?'':tr('กด ` เปิดเมนู debug')}`}
+
 /* ---------------- boot ---------------- */
 function start(data){
  try{const v=sessionStorage.getItem('mazeops.resume');if(v){sessionStorage.removeItem('mazeops.resume');data=Object.assign(JSON.parse(v),data&&data.camp?data:{})}}catch(e){}
  if(data&&data.diff&&DIFF[data.diff]){diff=data.diff;D=DIFF[diff];[...$('diff').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===diff))}
  if(data&&data.camp){Object.assign(camp,data.camp);carry=data.carry||null}
- toMenu();requestAnimationFrame(frame);setGfx(HQ);
+ setLang(lang);toMenu();requestAnimationFrame(frame);setGfx(HQ);
 }
-window.__mazeops={get G(){return G},get fx(){return{composer,bloomP,gradeP,fLight,dust}},get P(){return P},get HQM(){return HQM},get GUNS(){return GUNS},get CIV(){return CIV},get world(){return world},soldierHQ,animHQ,shad,startLevel,MIS,spawn(t,e){const g=soldier(t);g.position.set(e.x,0,e.z);world.add(g);e.g=g;e.type=t}};
+window.__mazeops={get G(){return G},DBG,setLang,get mode(){return mode},get miss(){return[...trMiss]},get fx(){return{composer,bloomP,gradeP,fLight,dust}},get P(){return P},get HQM(){return HQM},get GUNS(){return GUNS},get CIV(){return CIV},get world(){return world},soldierHQ,animHQ,shad,startLevel,MIS,spawn(t,e){const g=soldier(t);g.position.set(e.x,0,e.z);world.add(g);e.g=g;e.type=t}};
 window.claude?.hot?.snapshot?.(()=>({diff,camp:{...camp},carry}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
