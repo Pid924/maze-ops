@@ -55,7 +55,7 @@ Viper ปืนพกลายพรางติด red dot (มีติดต�
 - **ลื่นไหล** (ค่าเริ่มต้นบนมือถือ): ปิดเงาและเอฟเฟกต์ภาพ เพื่อให้เล่นลื่นบนเครื่องที่ไม่แรง
 
 ## ตัวละครและปืน
-- **โมเดลละเอียด** (ค่าเริ่มต้น): ทหารชุดยุทธวิธีมีโครงกระดูกและท่าทาง (`models/tactical.glb`) กับอาวุธ 7 แบบพร้อมมือใส่ถุงมือ (`models/guns.glb`) โหลดรวมประมาณ 14 MB
+- **โมเดลละเอียด** (ค่าเริ่มต้น): ทหารชุดยุทธวิธีมีโครงกระดูกและท่าทาง (`models/tactical.glb`) ตัวประกันที่ถูกมัดกับเสาและ VIP (`models/people.glb`) กับอาวุธ 7 แบบพร้อมมือใส่ถุงมือ (`models/guns.glb`) โหลดรวมประมาณ 23 MB
 - **แบบเบา**: ทหารและปืนสร้างจากโค้ดในไฟล์ ไม่ต้องโหลดเพิ่ม เหมาะกับมือถือหรือเครื่องที่ไม่แรง
 
 โมเดลทั้งหมดทำขึ้นเองด้วยสคริปต์ใน `tools/` ไม่ได้ใช้โมเดลของคนอื่น สร้างใหม่ได้ด้วย Python 3.13 ที่มี `bpy numpy scipy scikit-image pillow fast-simplification xatlas`:
@@ -65,6 +65,9 @@ cd tools/soldier
 python build.py light out && python build.py heavy out && python build.py weapons out
 python rig.py out ../../models/tactical.glb
 
+for p in host seat vip props; do python build.py $p out; done   # ตัวประกัน, VIP, เก้าอี้ เสา เชือก (รันพร้อมกันไม่เกิน 3 งาน ใช้หน่วยความจำมาก)
+python fill.py out host seat vip props
+python rig_people.py out ../../models/people.glb
 cd ../guns
 for g in pistol smg shotgun rifle sniper lmg nade hands; do python bake.py out $g; done
 python export.py out ../../models/guns.glb

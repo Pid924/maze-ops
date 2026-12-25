@@ -480,6 +480,7 @@ function soldier(type){
 
 /* seated, rope-bound hostage at a steel post */
 function hostageSeat(x,z){
+ if(HQ&&CIV)return seatHQ(x,z);
  const HD=0x58604e,HD2=0x3f4638,TE=0x6c6a62,PN=0x3b3d40,SK=0xd6a786,HR=0x5a5047,RP=0xa48a5c,ST=0x4a3328,O=[0,0,0];
  const B=(p,s,c,r)=>['box',p,s,r||O,c],Y=(p,s,c,r)=>['cyl',p,s,r||O,c],S=(p,s,c,r)=>['sph',p,s,r||O,c];
  const root=new THREE.Group();root.position.set(x,0,z);world.add(root);
@@ -510,17 +511,17 @@ function hostageSeat(x,z){
  return{root,body,ropes,drop};
 }
 /* detailed soldiers: sculpted, baked and rigged by tools/soldier (models/tactical.glb) */
-let HQ=(()=>{try{return localStorage.getItem('mazeops.gfx')!=='0'}catch(e){return true}})(),HQM=null,HQT=null,GUNS=null;
+let HQ=(()=>{try{return localStorage.getItem('mazeops.gfx')!=='0'}catch(e){return true}})(),HQM=null,HQT=null,GUNS=null,CIV=null;
 /* models/<name>.glb, or the same file as base64 JSON where .glb cannot be served */
 function loadGLB(name){return new Promise((res,rej)=>{
  const L=new THREE.GLTFLoader(),ok=g=>{const an=renderer.capabilities.getMaxAnisotropy();g.scene.traverse(o=>{const m=o.material;if(m)for(const k of['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=Math.min(4,an)});res(g)};
  const viaJson=()=>fetch(`models/${name}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);L.parse(u.buffer,'',ok,rej)}).catch(rej);
  try{L.load(`models/${name}.glb`,ok,undefined,viaJson)}catch(e){viaJson()}})}
 function loadHQ(cb){
- if(HQM&&GUNS)return cb(true);if(HQT)return HQT.push(cb);
+ if(HQM&&GUNS&&CIV)return cb(true);if(HQT)return HQT.push(cb);
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return cb(false);
  HQT=[cb];let bad=false;const fail=()=>{bad=true};
- Promise.all([GUNS||loadGLB('guns').then(g=>{GUNS=g;useGuns()}).catch(fail),HQM||loadGLB('tactical').then(g=>{HQM=g;upgradeEnemies()}).catch(fail)]).then(()=>{const q=HQT;HQT=null;q.forEach(f=>f(!bad))});
+ Promise.all([GUNS||loadGLB('guns').then(g=>{GUNS=g;useGuns()}).catch(fail),HQM||loadGLB('tactical').then(g=>{HQM=g;upgradeEnemies()}).catch(fail),CIV||loadGLB('people').then(g=>{CIV=g;upgradePeople()}).catch(fail)]).then(()=>{const q=HQT;HQT=null;q.forEach(f=>f(!bad))});
 }
 /* linear tints for the neutral cloth and gear albedo, weapon, and clips for hold / aim / attack */
 const LOOK={
@@ -562,6 +563,43 @@ function animHQ(u,v,dt,e){
  if(aim!==hold){to(aim,on?1:0);a[hold].setEffectiveWeight(1-W[aim])}else a[hold].setEffectiveWeight(Math.max(1e-4,up));
  u.mixer.update(dt)}
 function upgradeEnemies(){if(!G||!HQ||!HQM)return;for(const e of G.en){if(e.dead||e.g.userData.mixer)continue;const g=soldierHQ(e.type);g.position.copy(e.g.position);g.rotation.copy(e.g.rotation);shad(g);world.remove(e.g);world.add(g);e.g=g}}
+/* hostage, VIP and the seat with its ropes: tools/soldier/people.py (models/people.glb) */
+const civMats=new Map();
+function civMat(src,own){
+ if(!own&&civMats.has(src.uuid))return civMats.get(src.uuid);
+ const m=FX?src.clone():new THREE.MeshLambertMaterial({map:src.map});m.skinning=!!own;m.emissive=new THREE.Color(0);m.color=new THREE.Color().setRGB(...(src.name==='vip'?[.72,.72,.73]:src.name==='props'?[.52,.50,.47]:[.56,.54,.53]));
+ if(FX){m.metalness=1;m.roughness=1;m.envMapIntensity=.6;
+  /* the red channel of the ORM map is unused here; roll off highlights so a close flashlight does not bleach skin and shirt */
+  m.customProgramCacheKey=()=>'civ';m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>','{float l=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));if(l>.55)gl_FragColor.rgb*=(.55+(l-.55)/(1.+(l-.55)*1.6))/l;}\n#include <tonemapping_fragment>')}}
+ if(!own)civMats.set(src.uuid,m);return m}
+/* who: 'host' (freed hostage) or 'vip' */
+function personHQ(who){
+ const root=THREE.SkeletonUtils.clone(CIV.scene),wrap=new THREE.Group(),drop=[];let mat=null;wrap.add(root);
+ root.traverse(o=>{if(!o.isMesh)return;if(o.name!==who)return drop.push(o);o.material=mat=civMat(o.material,true);if(!o.geometry.kitSphere)o.geometry.boundingSphere=o.geometry.kitSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),1.8)});
+ drop.forEach(o=>o.parent.remove(o));
+ const mixer=new THREE.AnimationMixer(root),acts={},W={};
+ for(const n of['Idle','Walk','Run']){const a=acts[n]=mixer.clipAction(CIV.animations.find(c=>c.name===who+'_'+n));W[n]=n==='Idle'?1:0;a.play();a.setEffectiveWeight(W[n])}
+ wrap.userData={legs:[],arms:[],mixer,acts,W,cm:mat};shad(wrap);mixer.update(0);return wrap}
+/* step = metres moved this frame */
+function walkCiv(g,step,dt){
+ const u=g.userData;
+ if(!u.mixer){u.w=(u.w||0)+step*2.6;u.legs[0].rotation.x=Math.sin(u.w)*.55;u.legs[1].rotation.x=-Math.sin(u.w)*.55;return}
+ const v=step/Math.max(dt,1e-3),k=Math.min(1,dt*8),run=clamp((v-2.4)/1,0,1),walk=clamp(v/.8,0,1)*(1-run),to=(n,w)=>{u.W[n]+=(w-u.W[n])*k;u.acts[n].setEffectiveWeight(u.W[n])};
+ to('Run',run);to('Walk',walk);to('Idle',1-run-walk);u.acts.Walk.timeScale=clamp(v/1.23,.6,1.8);u.acts.Run.timeScale=clamp(v/4.24,.7,1.5);u.mixer.update(dt)}
+function seatHQ(x,z){
+ const root=new THREE.Group(),n={};root.position.set(x,0,z);world.add(root);
+ CIV.scene.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh){const m=n[o.name]=new THREE.Mesh(o.geometry,civMat(o.material));m.position.copy(o.position);root.add(m)}});
+ const body=new THREE.Group();body.add(n.seat_body,n.seat_head);root.add(body);n.coil.position.set(0,.722,.085);n.post.scale.y=WH/3.4;
+ const drop=new THREE.Mesh(n.coil.geometry,n.coil.material);drop.rotation.x=-Math.PI/2;drop.position.set(-.42,.032,.34);drop.visible=false;root.add(drop);shad(root);
+ return{root,body,ropes:[n.ropes,n.coil],drop,head:n.seat_head,t:Math.random()*9}}
+/* the captive looks around and strains against the ropes */
+function animSeat(s,dt){if(!s.head)return;const t=s.t+=dt,k=Math.max(0,Math.sin(t*.7))**6;s.head.rotation.set(.05+.05*Math.sin(t*.9)+k*.05*Math.sin(t*17),.32*Math.sin(t*.55)*Math.cos(t*.23),.03*Math.sin(t*.8))}
+const freedHostage=()=>HQ&&CIV?personHQ('host'):humanoid(0x58604e,0,1,true);
+function upgradePeople(){
+ if(!G||!HQ||!CIV)return;
+ const swap=(o,who)=>{if(o.g.userData.mixer)return;const g=personHQ(who);g.position.copy(o.g.position);g.rotation.copy(o.g.rotation);g.visible=o.g.visible;if(o.g.parent){world.remove(o.g);world.add(g)}o.g=g};
+ if(G.vip&&G.vip.hp>0)swap(G.vip,'vip');
+ if(G.ex&&Array.isArray(G.ex.h))for(const h of G.ex.h)if(h.seat){swap(h,'host');if(h.st==='bound'&&!h.seat.head){world.remove(h.seat.root);h.seat=seatHQ(h.sx,h.sz)}}}
 function humanoid(cloth,vis,sc,civ){
  const g=new THREE.Group(),cm=SM({color:cloth,emissive:0x000000});
  const torso=new THREE.Mesh(GEO.torso,cm);torso.position.y=1.06;g.add(torso);
@@ -832,6 +870,7 @@ function updNades(dt){
  }
 }
 function vipMesh(){
+ if(HQ&&CIV)return personHQ('vip');
  const g=humanoid(0x1b1d22,0,1,true);
  g.remove(g.userData.hood);
  const sh=new THREE.Mesh(GEO.box,SM({color:0xeeeeea}));sh.scale.set(.18,.3,.02);sh.position.set(0,1.18,.175);g.add(sh);
@@ -1038,13 +1077,13 @@ const MIS={
   marks(){const x=G.ex;return x.phase==='carry'?[{x:x.site.x,z:x.site.z,y:1,l:'จุด A',c:'#ff7a1a'}]:[{x:x.bx,z:x.bz,y:.8,l:'ระเบิด',c:'#ff7a1a'}]}
  },
  hostage:{
-  setup(){G.ex.h=[];const rs=G.rooms.slice(0,2);rs.forEach(r=>{const hx=r.x,hz=r.z+.6,seat=hostageSeat(hx,hz);const g=humanoid(0x58604e,0,1,true);g.position.set(hx,0,hz);g.visible=false;world.add(g);G.ex.h.push({g,seat,x:hx,z:hz,st:'bound'});guards(r,2)});
+  setup(){G.ex.h=[];const rs=G.rooms.slice(0,2);rs.forEach(r=>{const hx=r.x,hz=r.z+.6,seat=hostageSeat(hx,hz);const g=freedHostage();g.position.set(hx,0,hz);g.visible=false;world.add(g);G.ex.h.push({g,seat,x:hx,z:hz,sx:hx,sz:hz,st:'bound'});guards(r,2)});
    G.ex.time=Math.round((150+G.rooms[0].d*3)*D.time);G.ex.saved=0;scatter(Math.max(3,baseN()-2))},
   update(dt){const x=G.ex;x.time-=dt;if(x.time<=0){lose('หมดเวลา ตัวประกันไม่รอด');return}
-   for(const h of x.h){if(h.st!=='free')continue;const dd=Math.hypot(P.x-h.x,P.z-h.z);if(dd>2.3){const n=dd<4?{x:P.x,z:P.z}:(stepTo(G.pFlow,h.x,h.z)||P);const dx=n.x-h.x,dz=n.z-h.z,l=Math.hypot(dx,dz)||1;moveCirc(h,dx/l*Math.min(l,4.6*dt),dz/l*Math.min(l,4.6*dt),.3);h.g.rotation.y=Math.atan2(dx,dz);h.w=(h.w||0)+dt*9;h.g.userData.legs[0].rotation.x=Math.sin(h.w)*.6;h.g.userData.legs[1].rotation.x=-Math.sin(h.w)*.6}h.g.position.set(h.x,0,h.z);
+   for(const h of x.h){if(h.st==='bound')animSeat(h.seat,dt);if(h.st!=='free')continue;const ox=h.x,oz=h.z,dd=Math.hypot(P.x-h.x,P.z-h.z);if(dd>2.3){const n=dd<4?{x:P.x,z:P.z}:(stepTo(G.pFlow,h.x,h.z)||P);const dx=n.x-h.x,dz=n.z-h.z,l=Math.hypot(dx,dz)||1;moveCirc(h,dx/l*Math.min(l,4.6*dt),dz/l*Math.min(l,4.6*dt),.3);h.g.rotation.y=Math.atan2(dx,dz)}walkCiv(h.g,Math.hypot(h.x-ox,h.z-oz),dt);h.g.position.set(h.x,0,h.z);
     if(Math.hypot(h.x-G.sx,h.z-G.sz)<4.2){h.st='safe';world.remove(h.g);x.saved++;feed(`ตัวประกันปลอดภัย ${x.saved}/2`);sTone(880,.2,.2,'triangle',1320)}}
    if(x.saved>=2)win('ช่วยตัวประกันได้ครบ')},
-  interact(){const h=G.ex.h.find(h=>h.st==='bound'&&near(h,1.9));return h?{id:'h'+G.ex.h.indexOf(h),l:'กด E ค้าง: ปลดเชือกตัวประกัน',dur:2,done(){h.st='free';h.g.visible=true;h.seat.root.remove(h.seat.body);h.seat.ropes.forEach(m=>h.seat.root.remove(m));h.seat.drop.visible=true;feed('ปลดตัวประกันแล้ว พาไปจุดอพยพ');sTone(700,.15,.2,'triangle',1000)}}:null},
+  interact(){const h=G.ex.h.find(h=>h.st==='bound'&&near(h,1.9));return h?{id:'h'+G.ex.h.indexOf(h),l:'กด E ค้าง: ปลดเชือกตัวประกัน',dur:2,done(){h.st='free';if(h.seat.head)moveCirc(h,0,.42,.3);h.g.position.set(h.x,0,h.z);h.g.visible=true;h.seat.root.remove(h.seat.body);h.seat.ropes.forEach(m=>h.seat.root.remove(m));h.seat.drop.visible=true;feed('ปลดตัวประกันแล้ว พาไปจุดอพยพ');sTone(700,.15,.2,'triangle',1000)}}:null},
   hud(){const x=G.ex,f=x.h.filter(h=>h.st==='free').length;return{o:`ตัวประกันปลอดภัย ${x.saved}/2`+(f?` · กำลังตามคุณ ${f} คน`:' · หาห้องที่ถูกยึด'),t:x.time,bar:x.saved/2}},
   marks(){const x=G.ex,m=x.h.filter(h=>h.st==='bound').map(h=>({x:h.x,z:h.z,y:1.6,l:'ตัวประกัน',c:'#39d4c5'}));if(x.h.some(h=>h.st==='free'))m.push({x:G.sx,z:G.sz,y:1,l:'จุดอพยพ',c:'#59e07a'});return m}
  },
@@ -1064,9 +1103,9 @@ const MIS={
   update(dt){const v=G.vip,x=G.ex;if(v.hp<=0)return;
    const ti=tIdx(v.x,v.z);if(ti!==x.vTile){x.vTile=ti;G.vFlow=bfs(ti)}
    v.flash-=dt;v.g.userData.cm.emissive.setHex(v.flash>0?0x993333:0x000000);
-   const pd=Math.hypot(P.x-v.x,P.z-v.z);v.wait=pd>13;
-   if(!v.wait&&!(G.useId==='heal'&&(keys.KeyE||touchUse))){const n=stepTo(x.dFlow,v.x,v.z)||x.dst;const dx=n.x-v.x,dz=n.z-v.z,l=Math.hypot(dx,dz)||1,st=Math.min(l,1.8*dt);moveCirc(v,dx/l*st,dz/l*st,.3);v.ang=Math.atan2(dx,dz);v.w+=st*3.2}
-   const L=v.g.userData.legs;L[0].rotation.x=Math.sin(v.w)*.5;L[1].rotation.x=-Math.sin(v.w)*.5;v.g.position.set(v.x,0,v.z);v.g.rotation.y=v.ang;
+   const pd=Math.hypot(P.x-v.x,P.z-v.z),ox=v.x,oz=v.z;v.wait=pd>13;
+   if(!v.wait&&!(G.useId==='heal'&&(keys.KeyE||touchUse))){const n=stepTo(x.dFlow,v.x,v.z)||x.dst;const dx=n.x-v.x,dz=n.z-v.z,l=Math.hypot(dx,dz)||1,st=Math.min(l,1.8*dt);moveCirc(v,dx/l*st,dz/l*st,.3);v.ang=Math.atan2(dx,dz)}
+   walkCiv(v.g,Math.hypot(v.x-ox,v.z-oz),dt);v.g.position.set(v.x,0,v.z);v.g.rotation.y=v.ang;
    if(near(v,2.4)&&(keys.KeyE||touchUse)&&v.hp<200&&P.hp>10){const amt=Math.min(30*dt,P.hp-10,200-v.hp);P.hp-=amt;v.hp+=amt;v.hp=Math.min(200,v.hp);x.tick=(x.tick||0)+dt;if(x.tick>.25){x.tick=0;sTone(520,.05,.06,'sine',700)}}
    if(G.useId==='heal')$('usebar').style.width=v.hp/2+'%';
    if(Math.hypot(v.x-x.dst.x,v.z-x.dst.z)<3.2)win('VIP ถึงจุดหมายอย่างปลอดภัย')},
@@ -1156,7 +1195,7 @@ $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)
 $('bcamp').onclick=()=>{audioInit();if(!(camp.on&&(camp.i||camp.loop))){camp.i=0;camp.loop=0;carry=null}camp.on=true;D={...DIFF[diff]};playCamp()};
 function setGfx(on){HQ=on;try{localStorage.setItem('mazeops.gfx',on?'1':'0')}catch(e){}[...$('gfx').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.g==='1')===on));
  if(GUNS)useGuns();if(!on){$('gfxst').textContent='';if(mode==='menu')demo();return}
- if(!HQM||!GUNS)$('gfxst').textContent='กำลังโหลดโมเดลทหารและปืน…';loadHQ(ok=>{$('gfxst').textContent=ok?'':'โหลดโมเดลไม่ได้ ใช้แบบเบาแทน';if(ok)upgradeEnemies()})}
+ if(!HQM||!GUNS||!CIV)$('gfxst').textContent='กำลังโหลดโมเดลตัวละครและปืน…';loadHQ(ok=>{$('gfxst').textContent=ok?'':'โหลดโมเดลไม่ได้ ใช้แบบเบาแทน';if(ok){upgradeEnemies();upgradePeople()}})}
 $('gfx').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setGfx(b.dataset.g==='1')});
 $('fxq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FX=canFX&&b.dataset.f==='1';try{localStorage.setItem('mazeops.fx',FX?'1':'0')}catch(_){}[...$('fxq').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.f==='1')===FX));try{sessionStorage.setItem('mazeops.resume',JSON.stringify({diff,camp:{...camp},carry}))}catch(_){}location.reload()});
 [...$('fxq').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.f==='1')===FX));
@@ -1280,7 +1319,7 @@ function start(data){
  if(data&&data.camp){Object.assign(camp,data.camp);carry=data.carry||null}
  toMenu();requestAnimationFrame(frame);setGfx(HQ);
 }
-window.__mazeops={get G(){return G},get fx(){return{composer,bloomP,gradeP,fLight,dust}},get P(){return P},get HQM(){return HQM},get GUNS(){return GUNS},get world(){return world},soldierHQ,animHQ,shad,startLevel,MIS,spawn(t,e){const g=soldier(t);g.position.set(e.x,0,e.z);world.add(g);e.g=g;e.type=t}};
+window.__mazeops={get G(){return G},get fx(){return{composer,bloomP,gradeP,fLight,dust}},get P(){return P},get HQM(){return HQM},get GUNS(){return GUNS},get CIV(){return CIV},get world(){return world},soldierHQ,animHQ,shad,startLevel,MIS,spawn(t,e){const g=soldier(t);g.position.set(e.x,0,e.z);world.add(g);e.g=g;e.type=t}};
 window.claude?.hot?.snapshot?.(()=>({diff,camp:{...camp},carry}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
