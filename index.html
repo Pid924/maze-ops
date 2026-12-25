@@ -188,7 +188,7 @@ kbd{font:600 13px "Chakra Petch",monospace;background:#1c232b;border:1px solid #
      <button data-d="easy" aria-pressed="false">ง่าย</button><button data-d="normal" aria-pressed="true">ปกติ</button><button data-d="hard" aria-pressed="false">ยาก</button>
     </div>
     <div class="seg" id="gfx" role="group" aria-label="กราฟิกศัตรู">
-     <button data-g="1" aria-pressed="true">ทหารละเอียด</button><button data-g="0" aria-pressed="false">แบบเบา</button>
+     <button data-g="1" aria-pressed="true">โมเดลละเอียด</button><button data-g="0" aria-pressed="false">แบบเบา</button>
     </div>
     <div class="seg" id="fxq" role="group" aria-label="คุณภาพภาพ">
      <button data-f="1" aria-pressed="true">ภาพสวย</button><button data-f="0" aria-pressed="false">ลื่นไหล</button>
@@ -510,14 +510,17 @@ function hostageSeat(x,z){
  return{root,body,ropes,drop};
 }
 /* detailed soldiers: sculpted, baked and rigged by tools/soldier (models/tactical.glb) */
-let HQ=(()=>{try{return localStorage.getItem('mazeops.gfx')!=='0'}catch(e){return true}})(),HQM=null,HQT=null;
+let HQ=(()=>{try{return localStorage.getItem('mazeops.gfx')!=='0'}catch(e){return true}})(),HQM=null,HQT=null,GUNS=null;
+/* models/<name>.glb, or the same file as base64 JSON where .glb cannot be served */
+function loadGLB(name){return new Promise((res,rej)=>{
+ const L=new THREE.GLTFLoader(),ok=g=>{const an=renderer.capabilities.getMaxAnisotropy();g.scene.traverse(o=>{const m=o.material;if(m)for(const k of['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=Math.min(4,an)});res(g)};
+ const viaJson=()=>fetch(`models/${name}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);L.parse(u.buffer,'',ok,rej)}).catch(rej);
+ try{L.load(`models/${name}.glb`,ok,undefined,viaJson)}catch(e){viaJson()}})}
 function loadHQ(cb){
- if(HQM)return cb(true);if(HQT)return HQT.push(cb);
+ if(HQM&&GUNS)return cb(true);if(HQT)return HQT.push(cb);
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return cb(false);
- HQT=[cb];const fin=v=>{const q=HQT;HQT=null;q.forEach(f=>f(v))};
- const L=new THREE.GLTFLoader(),ok=g=>{const an=renderer.capabilities.getMaxAnisotropy();g.scene.traverse(o=>{const m=o.material;if(m)for(const k of['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=Math.min(4,an)});HQM=g;fin(true)};
- const viaJson=()=>fetch('models/tactical.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);L.parse(u.buffer,'',ok,()=>fin(false))}).catch(()=>fin(false));
- try{L.load('models/tactical.glb',ok,undefined,viaJson)}catch(e){viaJson()}
+ HQT=[cb];let bad=false;const fail=()=>{bad=true};
+ Promise.all([GUNS||loadGLB('guns').then(g=>{GUNS=g;useGuns()}).catch(fail),HQM||loadGLB('tactical').then(g=>{HQM=g;upgradeEnemies()}).catch(fail)]).then(()=>{const q=HQT;HQT=null;q.forEach(f=>f(!bad))});
 }
 /* linear tints for the neutral cloth and gear albedo, weapon, and clips for hold / aim / attack */
 const LOOK={
@@ -576,7 +579,26 @@ const flagTex=tex((x,s)=>{[['#a51931',0],['#f4f5f8',1],['#2d2a4a',2],['#2d2a4a',
 const GM={camo:SM({map:camoTex}),poly:SM({color:0x1f2123}),blk:SM({color:0x2b2e32}),brass:SM({color:0xc29a45,emissive:0x2a1a00}),coy:SM({color:0x8a7a55}),red:new THREE.MeshBasicMaterial({color:0xff3a2a}),flag:SM({map:flagTex}),glass:new THREE.MeshBasicMaterial({color:0x5a1a14,transparent:true,opacity:.55}),nadeM:SM({color:0x4b5436})};
 if(FX){GM.poly.roughness=.55;GM.blk.roughness=.38;GM.blk.metalness=.65;GM.brass.roughness=.3;GM.brass.metalness=.9;GM.camo.roughness=.7;GM.coy.roughness=.6}
 const CYLG=new THREE.CylinderGeometry(.5,.5,1,14);
+/* detailed weapons and gloved hands: modelled and baked by tools/guns (models/guns.glb), real-world metres, origin at the top of the grip */
+const VPOS={pistol:[.105,-.125,-.36],smg:[.125,-.15,-.30],shotgun:[.125,-.14,-.30],rifle:[.125,-.155,-.30],sniper:[.125,-.155,-.30],lmg:[.135,-.15,-.30],nade:[.12,-.13,-.34]};
+const gunMats=new Map();
+function gunMat(src,inWorld){
+ const key=src.uuid+inWorld;if(gunMats.has(key))return gunMats.get(key);
+ let m;if(FX){m=src.clone();m.roughness=1;m.metalness=inWorld?.35:1;m.envMapIntensity=.5;if(inWorld){m.emissive=new THREE.Color(.16,.16,.16);m.emissiveMap=m.map}}else m=new THREE.MeshLambertMaterial({map:src.map});
+ gunMats.set(key,m);return m}
+function gunHQ(id,big){
+ const src=GUNS.scene.children.find(o=>o.name===id),g=new THREE.Group(),n=src.clone(true),mz=src.userData.muzzle;
+ if(big)n.children.filter(o=>o.name.startsWith('hand')).forEach(o=>n.remove(o));
+ n.traverse(o=>{if(o.isMesh)o.material=gunMat(o.material,!!big)});g.add(n);
+ if(big){const b=new THREE.Box3().setFromObject(n),c=b.getCenter(new THREE.Vector3()),k=id==='nade'?3:id==='pistol'?1.7:1.15;n.scale.setScalar(k);n.position.set(-c.x*k,-c.y*k,-c.z*k)}
+ g.userData.muzzleY=mz[0];g.userData.muzzle=mz[1];g.userData.at=VPOS[id];return g}
+/* swap the models in hand and on the floor after loading, or when the setting changes */
+function useGuns(){
+ for(const id of WORDER){const v=VM[id],m=gunModel(id);m.visible=v.visible;vmScene.remove(v);vmScene.add(m);VM[id]=m}
+ if(G&&G.pk)for(const p of G.pk)if(WEAP[p.kind]){const m=gunModel(p.kind,true);m.position.copy(p.m.position);m.rotation.copy(p.m.rotation);p.g.remove(p.m);p.g.add(m);p.m=m}
+}
 function gunModel(id,big){
+ if(HQ&&GUNS)return gunHQ(id,big);
  const g=new THREE.Group();
  const B=(sx,sy,sz,x,y,z,mt,rx)=>{const b=new THREE.Mesh(GEO.box,mt);b.scale.set(sx,sy,sz);b.position.set(x,y,z);if(rx)b.rotation.x=rx;g.add(b);return b};
  const C=(r,len,x,y,z,mt)=>{const b=new THREE.Mesh(CYLG,mt);b.scale.set(r*2,len,r*2);b.rotation.x=Math.PI/2;b.position.set(x,y,z);g.add(b);return b};
@@ -1133,8 +1155,8 @@ $('cards').innerHTML=Object.entries(MDEF).map(([k,m])=>`<button class="card" dat
 $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;audioInit();camp.on=false;carry=null;D=DIFF[diff];startLevel(c.dataset.m,1,(Math.random()*1e9)|0)});
 $('bcamp').onclick=()=>{audioInit();if(!(camp.on&&(camp.i||camp.loop))){camp.i=0;camp.loop=0;carry=null}camp.on=true;D={...DIFF[diff]};playCamp()};
 function setGfx(on){HQ=on;try{localStorage.setItem('mazeops.gfx',on?'1':'0')}catch(e){}[...$('gfx').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.g==='1')===on));
- if(!on){$('gfxst').textContent='';if(mode==='menu')demo();return}
- if(!HQM)$('gfxst').textContent='กำลังโหลดโมเดลทหาร…';loadHQ(ok=>{$('gfxst').textContent=ok?'':'โหลดโมเดลไม่ได้ ใช้แบบเบาแทน';if(ok)upgradeEnemies()})}
+ if(GUNS)useGuns();if(!on){$('gfxst').textContent='';if(mode==='menu')demo();return}
+ if(!HQM||!GUNS)$('gfxst').textContent='กำลังโหลดโมเดลทหารและปืน…';loadHQ(ok=>{$('gfxst').textContent=ok?'':'โหลดโมเดลไม่ได้ ใช้แบบเบาแทน';if(ok)upgradeEnemies()})}
 $('gfx').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setGfx(b.dataset.g==='1')});
 $('fxq').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FX=canFX&&b.dataset.f==='1';try{localStorage.setItem('mazeops.fx',FX?'1':'0')}catch(_){}[...$('fxq').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.f==='1')===FX));try{sessionStorage.setItem('mazeops.resume',JSON.stringify({diff,camp:{...camp},carry}))}catch(_){}location.reload()});
 [...$('fxq').children].forEach(x=>x.setAttribute('aria-pressed',(x.dataset.f==='1')===FX));
@@ -1226,8 +1248,8 @@ function placeCam(dt){
  for(const k in VM)VM[k].visible=k===P.cur&&camera.fov>40;
  const m=VM[P.cur],bx=Math.cos(P.bob*.5)*.012,by=Math.abs(Math.sin(P.bob*.5))*.012;
  const rlA=P.rl>0?Math.sin(Math.min(1,P.rl/WEAP[P.cur].rl)*Math.PI)*.8:0,sw=Math.max(0,P.swap)*2;
- m.position.set(.2+bx,-.21-by-sw*.3,-.5+P.kick*.5);m.rotation.set(-rlA+P.kick*1.2,.05,rlA*.4);
- vmFlashMesh.position.set(m.position.x,m.position.y+.02,m.position.z+m.userData.muzzle);
+ const at=m.userData.at||[.2,-.21,-.5];m.position.set(at[0]+bx,at[1]-by-sw*.3,at[2]+P.kick*.5);if(m.userData.at){m.position.y-=rlA*.07;m.rotation.set(rlA*.45+P.kick*1.2,.05,-rlA*.45)}else m.rotation.set(-rlA+P.kick*1.2,.05,rlA*.4);
+ vmFlashMesh.position.set(0,m.userData.muzzleY||.02,m.userData.muzzle).applyEuler(m.rotation).add(m.position);
  flashMat.opacity=Math.max(0,flashMat.opacity-dt*22);vmFlash.intensity=Math.max(0,vmFlash.intensity-dt*40);mLight.intensity=Math.max(0,mLight.intensity-dt*30);
  vmFlashMesh.rotation.z=Math.random()*3;
 }
@@ -1258,7 +1280,7 @@ function start(data){
  if(data&&data.camp){Object.assign(camp,data.camp);carry=data.carry||null}
  toMenu();requestAnimationFrame(frame);setGfx(HQ);
 }
-window.__mazeops={get G(){return G},get fx(){return{composer,bloomP,gradeP,fLight,dust}},get P(){return P},get HQM(){return HQM},get world(){return world},soldierHQ,animHQ,shad,startLevel,MIS,spawn(t,e){const g=soldier(t);g.position.set(e.x,0,e.z);world.add(g);e.g=g;e.type=t}};
+window.__mazeops={get G(){return G},get fx(){return{composer,bloomP,gradeP,fLight,dust}},get P(){return P},get HQM(){return HQM},get GUNS(){return GUNS},get world(){return world},soldierHQ,animHQ,shad,startLevel,MIS,spawn(t,e){const g=soldier(t);g.position.set(e.x,0,e.z);world.add(g);e.g=g;e.type=t}};
 window.claude?.hot?.snapshot?.(()=>({diff,camp:{...camp},carry}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
